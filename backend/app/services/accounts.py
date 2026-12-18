@@ -61,7 +61,7 @@ def verify_identity(user: User, real_name: str, id_number: str) -> User:
         raise BizError(ErrCode.PARAM_ERROR, "请输入至少 2 个字符的姓名")
     number = (id_number or "").strip().upper()
     if _ID_NUMBER_RE.match(number) is None:
-        raise BizError(ErrCode.PARAM_ERROR, "请输入 18 位模拟身份证号")
+        raise BizError(ErrCode.PARAM_ERROR, "请输入 18 位身份证号")
     user.identity_name = name[:30]
     user.identity_number_masked = f"{number[:3]}{'*' * 11}{number[-4:]}"
     user.identity_verified = True

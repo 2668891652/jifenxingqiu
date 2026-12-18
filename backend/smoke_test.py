@@ -262,7 +262,7 @@ def main() -> int:
         {"real_name": "冒烟用户", "id_number": full_id_number},
     )
     check(
-        "模拟身份认证成功",
+        "身份认证成功",
         res["code"] == 0
         and res["data"]["identity_verified"] is True
         and res["data"]["identity_name"] == "冒烟用户"
@@ -875,7 +875,7 @@ def main() -> int:
         },
     )
     check(
-        "模拟转赠成功",
+        "转赠成功",
         res["code"] == 0
         and res["data"]["points"] == before + 199.75
         and res["data"]["recipient"]["uid"] == invitee_uid

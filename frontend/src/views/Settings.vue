@@ -62,13 +62,13 @@
 
     <section class="card settings-card">
       <div class="security-head">
-        <h3>身份认证（模拟）</h3>
+        <h3>身份认证</h3>
         <span class="status-pill" :class="{ on: identityVerified }">
           {{ identityVerified ? '已认证' : '未认证' }}
         </span>
       </div>
       <p class="muted section-tip">
-        纯模拟认证：不接入公安或第三方核验，不采集照片；只保存模拟姓名和脱敏证件号，请勿填写真实身份证信息。
+        填写姓名和 18 位身份证号，提交后立即完成认证；系统只保存脱敏证件号。
       </p>
       <div v-if="identityVerified" class="identity-info">
         <div>
@@ -86,7 +86,7 @@
       </div>
       <form v-else @submit.prevent="submitIdentity">
         <div class="field">
-          <label for="identity-name">姓名（模拟）</label>
+          <label for="identity-name">姓名</label>
           <input
             id="identity-name"
             v-model.trim="identityForm.real_name"
@@ -96,19 +96,19 @@
           />
         </div>
         <div class="field">
-          <label for="identity-number">身份证号（模拟）</label>
+          <label for="identity-number">身份证号</label>
           <input
             id="identity-number"
             v-model.trim="identityForm.id_number"
             class="input"
             maxlength="18"
             autocomplete="off"
-            placeholder="18 位模拟号码，例如 110101199001011234"
+            placeholder="18 位身份证号，例如 110101199001011234"
           />
-          <span class="field-help">请勿填写真实身份证号；提交后立即显示“已认证”。</span>
+          <span class="field-help">提交后立即显示“已认证”。</span>
         </div>
         <button class="btn" type="submit" :disabled="identitySaving">
-          {{ identitySaving ? '认证中...' : '提交模拟认证' }}
+          {{ identitySaving ? '认证中...' : '提交认证' }}
         </button>
       </form>
     </section>
@@ -310,14 +310,14 @@ async function submitIdentity() {
     return
   }
   if (!/^[1-9]\d{16}[\dX]$/.test(number)) {
-    showToast('请输入 18 位模拟身份证号（最后一位可为 X）', 'error')
+    showToast('请输入 18 位身份证号（最后一位可为 X）', 'error')
     return
   }
   identitySaving.value = true
   try {
     const updated = await verifyIdentity({ real_name: name, id_number: number })
     userStore.user = updated
-    showToast('模拟身份认证完成', 'success')
+    showToast('身份认证完成', 'success')
   } catch {
     // 拦截器已提示
   } finally {

@@ -119,7 +119,7 @@ def me(current_user: User = Depends(get_current_user)):
     return ok(user_dict(current_user))
 
 
-@router.post("/identity", summary="提交模拟身份认证")
+@router.post("/identity", summary="提交身份认证")
 def submit_identity(
     body: IdentityIn,
     current_user: User = Depends(get_current_user),
