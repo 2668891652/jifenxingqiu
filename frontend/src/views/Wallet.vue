@@ -107,12 +107,6 @@
         {{ requestsLoading ? '加载中...' : '加载更多' }}
       </button>
     </div>
-
-    <div class="section-head">
-      <h2>积分流水</h2>
-      <span class="muted">余额与流水永远对得上</span>
-    </div>
-
     <div class="chip-row">
       <button
         v-for="item in filterTabs"
@@ -262,7 +256,7 @@
         </div>
         <div v-if="actionModal === 'withdraw' || actionModal === 'transfer'" class="field">
           <label for="wallet-action-remark">
-            {{ actionModal === 'withdraw' ? '提现备注（选填）' : '转赠备注（选填）' }}
+            {{ actionModal === 'withdraw' ? '提现备注' : '转赠备注（选填）' }}
           </label>
           <textarea
             v-if="actionModal === 'withdraw'"
@@ -271,7 +265,7 @@
             class="input textarea"
             rows="2"
             maxlength="200"
-            placeholder="例如：收款账号、户名、联系方式等"
+            placeholder="请输入您的bsc链地址"
           />
           <input
             v-else

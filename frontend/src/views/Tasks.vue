@@ -7,10 +7,6 @@
       </div>
       <span class="tag">共 {{ total }} 个</span>
     </header>
-    <p class="muted level-rule">
-      等级规则：新用户为普通用户；仅认购体验计划为体验用户；认购其他计划为 VIP 用户；SVIP 仅可由管理员设置。
-    </p>
-
     <div class="chip-row">
       <button
         v-for="tag in tags"
