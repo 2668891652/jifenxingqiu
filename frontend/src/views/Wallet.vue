@@ -88,6 +88,9 @@
           <div v-if="req.status === 'rejected' && req.reject_reason" class="muted request-reason">
             拒绝原因：{{ req.reject_reason }}
           </div>
+          <div v-if="req.remark" class="muted request-date">
+            备注：{{ req.remark }}
+          </div>
         </div>
       </div>
 
@@ -166,6 +169,20 @@
           />
           <span class="field-help">对方可在“我的”页面查看自己的用户ID；也可以直接填注册邮箱。</span>
         </div>
+        <div
+          v-if="actionModal === 'recharge' && wallet?.recharge_prompt"
+          class="recharge-prompt"
+          role="button"
+          tabindex="0"
+          @click="copyRechargePrompt"
+          @keydown.enter.prevent="copyRechargePrompt"
+        >
+          <div class="recharge-prompt-head">
+            <strong>充值提示</strong>
+            <span class="copy-badge">点击复制</span>
+          </div>
+          <p>{{ wallet.recharge_prompt }}</p>
+        </div>
         <div class="field">
           <label for="wallet-action-amount">{{ amountLabel }}</label>
           <input
@@ -213,10 +230,22 @@
           />
           <span class="field-help">6 位数字；可在“个人资料与安全”中设置或修改。</span>
         </div>
-        <div v-if="actionModal === 'transfer'" class="field">
-          <label for="wallet-transfer-remark">转赠备注（选填）</label>
+        <div v-if="actionModal === 'withdraw' || actionModal === 'transfer'" class="field">
+          <label for="wallet-action-remark">
+            {{ actionModal === 'withdraw' ? '提现备注（选填）' : '转赠备注（选填）' }}
+          </label>
+          <textarea
+            v-if="actionModal === 'withdraw'"
+            id="wallet-action-remark"
+            v-model.trim="actionForm.remark"
+            class="input textarea"
+            rows="2"
+            maxlength="200"
+            placeholder="例如：收款账号、户名、联系方式等"
+          />
           <input
-            id="wallet-transfer-remark"
+            v-else
+            id="wallet-action-remark"
             v-model.trim="actionForm.remark"
             class="input"
             maxlength="100"
@@ -343,6 +372,7 @@ import AdminModal from '../components/AdminModal.vue'
 import EmptyState from '../components/EmptyState.vue'
 import NavBar from '../components/NavBar.vue'
 import { useUserStore } from '../stores/user'
+import { copyText } from '../utils/clipboard'
 import { formatDate, formatPoints, kindIcon, kindLabel, maskEmail } from '../utils/format'
 import { isValidEmail } from '../utils/email'
 import { ensureIdentity } from '../utils/identity'
@@ -442,6 +472,16 @@ function setQuickAmount(value) {
 
 function fillAll() {
   actionForm.amount = String(availableToWithdraw.value)
+}
+
+async function copyRechargePrompt() {
+  const text = wallet.value?.recharge_prompt
+  if (!text) return
+  const ok = await copyText(text)
+  showToast(
+    ok ? '充值提示已复制' : '复制失败，请手动复制',
+    ok ? 'success' : 'error'
+  )
 }
 
 function requestStatusLabel(status) {
@@ -564,7 +604,11 @@ async function submitAction() {
       await rechargeWallet({ amount })
       showToast('充值申请已提交，等待管理员审核', 'success')
     } else if (type === 'withdraw') {
-      await withdrawWallet({ amount, pay_password: actionForm.pay_password })
+      await withdrawWallet({
+        amount,
+        pay_password: actionForm.pay_password,
+        remark: actionForm.remark.trim() || undefined
+      })
       showToast('提现申请已提交，等待管理员审核', 'success')
     } else {
       const payload = {
@@ -818,6 +862,47 @@ onMounted(async () => {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.6;
+}
+
+.recharge-prompt {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--primary);
+  border-radius: 12px;
+  background: var(--primary-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+.recharge-prompt:active {
+  opacity: 0.85;
+}
+
+.recharge-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.copy-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.recharge-prompt p {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .tx-card {

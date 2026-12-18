@@ -16,6 +16,7 @@ from app.services.accounts import require_identity_verified, require_pay_passwor
 from app.services.pagination import paginate
 from app.services.serializers import transaction_dict, wallet_request_dict
 from app.services.settle import settle_due_rewards
+from app.services.site_settings import get_recharge_prompt
 from app.services.wallet_ops import transfer_points
 from app.services.wallet_reviews import (
     create_recharge_request,
@@ -69,6 +70,7 @@ def get_wallet(
             "last_24h_reward": _money(last_24h_reward),
             "pending_recharge": _money(pending_recharge),
             "pending_withdraw": _money(pending_withdraw),
+            "recharge_prompt": get_recharge_prompt(db),
         }
     )
 
@@ -100,7 +102,9 @@ def withdraw(
 ):
     require_identity_verified(current_user)
     require_pay_password(current_user, body.pay_password)
-    request = create_withdraw_request(db, current_user, body.amount)
+    request = create_withdraw_request(
+        db, current_user, body.amount, body.remark
+    )
     db.commit()
     db.refresh(request)
     return ok(

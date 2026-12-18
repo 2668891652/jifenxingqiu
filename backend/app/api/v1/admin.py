@@ -30,6 +30,7 @@ from app.schemas import (
     ContactSettingIn,
     EmailSettingIn,
     EmailTestIn,
+    RechargePromptIn,
     WalletRejectIn,
 )
 from app.services.pagination import paginate
@@ -47,6 +48,10 @@ from app.services.settle import settle_due_rewards
 from app.services.email_codes import send_test_email
 from app.services.email_settings import email_settings_dict, save_email_config
 from app.services.site_settings import get_contact_image, set_contact_image
+from app.services.site_settings import (
+    get_recharge_prompt_setting,
+    set_recharge_prompt,
+)
 from app.services.wallet_reviews import (
     approve_request as approve_wallet_request,
     reject_request as reject_wallet_request,
@@ -639,4 +644,24 @@ def admin_test_email(
     db: Session = Depends(get_db),
 ):
     result = send_test_email(db, body.to_email)
+    return ok(result)
+
+
+# ------------------------------ 充值提示 ------------------------------ #
+@router.get("/recharge-prompt", summary="获取充值提示")
+def admin_get_recharge_prompt(
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    return ok(get_recharge_prompt_setting(db))
+
+
+@router.put("/recharge-prompt", summary="设置充值提示")
+def admin_set_recharge_prompt(
+    body: RechargePromptIn,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    result = set_recharge_prompt(db, body.text)
+    db.commit()
     return ok(result)

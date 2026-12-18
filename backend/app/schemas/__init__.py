@@ -78,6 +78,10 @@ class EmailTestIn(BaseModel):
     to_email: str | None = Field(default=None, max_length=254)
 
 
+class RechargePromptIn(BaseModel):
+    text: str | None = Field(default=None, max_length=1000)
+
+
 class SubscribeIn(BaseModel):
     units: int = Field(ge=1)
 
@@ -92,6 +96,7 @@ class WalletAmountIn(BaseModel):
 
 class WithdrawIn(WalletAmountIn):
     pay_password: str | None = Field(default=None, pattern=r"^\d{6}$")
+    remark: str | None = Field(default=None, max_length=200)
 
 
 class TransferIn(WalletAmountIn):

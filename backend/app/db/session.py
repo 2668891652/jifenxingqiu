@@ -36,6 +36,7 @@ def init_db() -> None:
     _migrate_task_rate_column()
     _ensure_task_plan_type()
     _migrate_product_covers()
+    _ensure_wallet_request_remark()
 
 
 def _migrate_user_email_column() -> None:
@@ -93,6 +94,22 @@ def _migrate_product_covers() -> None:
                 text("UPDATE products SET cover = :cover WHERE id = :id"),
                 {"cover": new_cover, "id": product_id},
             )
+
+
+def _ensure_wallet_request_remark() -> None:
+    """兼容旧库：wallet_requests 增加用户填写的提现备注。"""
+    inspector = inspect(engine)
+    if "wallet_requests" not in inspector.get_table_names():
+        return
+    columns = {
+        column["name"] for column in inspector.get_columns("wallet_requests")
+    }
+    if "remark" in columns:
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text("ALTER TABLE wallet_requests ADD COLUMN remark VARCHAR(200)")
+        )
 
 
 def _ensure_user_level_column() -> None:

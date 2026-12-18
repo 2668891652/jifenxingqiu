@@ -48,6 +48,8 @@ export const updateAdminContact = (data) => request.put('/admin/contact', data)
 export const getAdminEmailSettings = () => request.get('/admin/email-settings')
 export const updateAdminEmailSettings = (data) => request.put('/admin/email-settings', data)
 export const testAdminEmailSettings = (data = {}) => request.post('/admin/email-settings/test', data)
+export const getAdminRechargePrompt = () => request.get('/admin/recharge-prompt')
+export const updateAdminRechargePrompt = (data) => request.put('/admin/recharge-prompt', data)
 
 // 钱包
 export const getWallet = () => request.get('/wallet')

@@ -673,7 +673,11 @@ def main() -> int:
         "POST",
         "/wallet/withdraw",
         token,
-        {"amount": 50.25, "pay_password": "123456"},
+        {
+            "amount": 50.25,
+            "pay_password": "123456",
+            "remark": "测试提现备注",
+        },
     )
     withdraw_req = res["data"].get("request", {}) if res["code"] == 0 else {}
     withdraw_req_id = withdraw_req.get("id")
@@ -683,6 +687,7 @@ def main() -> int:
         and withdraw_req.get("kind") == "withdraw"
         and withdraw_req.get("status") == "pending"
         and withdraw_req.get("amount") == 50.25
+        and withdraw_req.get("remark") == "测试提现备注"
         and res["data"]["points"] == before,
         str(res)[:200],
     )
@@ -695,12 +700,35 @@ def main() -> int:
         res["code"] == 0
         and recharge_req_id in pending_ids
         and withdraw_req_id in pending_ids
+        and any(
+            item["id"] == withdraw_req_id
+            and item.get("remark") == "测试提现备注"
+            for item in pending_reqs
+        )
         and all(item["status"] == "pending" for item in pending_reqs),
         str(res)[:200],
     )
 
     status, res = login_with_password("13800000000@example.com", "admin123")
     review_admin_token = res["data"]["token"] if res["code"] == 0 else ""
+    status, res = call(
+        "PUT",
+        "/admin/recharge-prompt",
+        review_admin_token,
+        {"text": "充值请转账到支付宝 test@example.com，并备注注册邮箱"},
+    )
+    check(
+        "管理员设置充值提示",
+        res["code"] == 0
+        and res["data"]["text"] == "充值请转账到支付宝 test@example.com，并备注注册邮箱",
+        str(res)[:160],
+    )
+    prompt_text = call("GET", "/wallet", token)[1]["data"].get("recharge_prompt")
+    check(
+        "用户钱包返回充值提示",
+        prompt_text == "充值请转账到支付宝 test@example.com，并备注注册邮箱",
+        str(prompt_text),
+    )
     status, res = call(
         "GET",
         f"/admin/wallet/requests?page=1&size=10&status=pending&keyword={email}",
@@ -713,6 +741,11 @@ def main() -> int:
         res["code"] == 0
         and recharge_req_id in admin_pending_ids
         and withdraw_req_id in admin_pending_ids
+        and any(
+            item["id"] == withdraw_req_id
+            and item.get("remark") == "测试提现备注"
+            for item in admin_pending
+        )
         and all(item["user"]["email"] == email for item in admin_pending),
         str(res)[:200],
     )

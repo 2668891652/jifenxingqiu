@@ -5,6 +5,33 @@
       <span class="muted">共 {{ total }} 条</span>
     </div>
 
+    <div class="card prompt-card">
+      <div class="prompt-head">
+        <div>
+          <h3>充值提示</h3>
+          <p class="muted">用户在充值弹窗里会看到这段文字，点击提示即可复制。</p>
+        </div>
+        <span class="muted">{{ promptDraft.length }}/1000</span>
+      </div>
+      <textarea
+        v-model="promptDraft"
+        class="input textarea"
+        rows="3"
+        maxlength="1000"
+        placeholder="例如：请转账到支付宝 xxx，并备注你的注册邮箱；管理员确认后到账。"
+      />
+      <div class="prompt-actions">
+        <button
+          class="btn btn-small"
+          type="button"
+          :disabled="promptSaving"
+          @click="savePrompt"
+        >
+          {{ promptSaving ? '保存中...' : '保存充值提示' }}
+        </button>
+      </div>
+    </div>
+
     <div class="card filter-card">
       <div class="filter-row">
         <span class="muted filter-label">状态</span>
@@ -79,6 +106,9 @@
         <span>申请时间 {{ formatDate(req.created_at, true) }}</span>
         <span v-if="req.reviewed_at">审核时间 {{ formatDate(req.reviewed_at, true) }}</span>
         <span v-if="req.reviewer">审核人 {{ req.reviewer.nickname }}</span>
+      </div>
+      <div v-if="req.remark" class="request-remark">
+        用户备注：{{ req.remark }}
       </div>
       <div v-if="req.status === 'rejected' && req.reject_reason" class="reject-reason">
         拒绝原因：{{ req.reject_reason }}
@@ -156,8 +186,10 @@
 import { onMounted, ref } from 'vue'
 import {
   approveAdminWalletRequest,
+  getAdminRechargePrompt,
   getAdminWalletRequests,
-  rejectAdminWalletRequest
+  rejectAdminWalletRequest,
+  updateAdminRechargePrompt
 } from '../../api'
 import AdminModal from '../../components/AdminModal.vue'
 import EmptyState from '../../components/EmptyState.vue'
@@ -189,6 +221,33 @@ const workingId = ref(null)
 const rejectTarget = ref(null)
 const rejectReason = ref('')
 const rejecting = ref(false)
+const promptDraft = ref('')
+const promptSaving = ref(false)
+
+async function loadPrompt() {
+  try {
+    const data = await getAdminRechargePrompt()
+    promptDraft.value = data.text || ''
+  } catch {
+    // 拦截器已提示
+  }
+}
+
+async function savePrompt() {
+  if (promptSaving.value) return
+  promptSaving.value = true
+  try {
+    const data = await updateAdminRechargePrompt({
+      text: promptDraft.value.trim()
+    })
+    promptDraft.value = data.text || ''
+    showToast('充值提示已保存', 'success')
+  } catch {
+    // 拦截器已提示
+  } finally {
+    promptSaving.value = false
+  }
+}
 
 async function load(reset = false) {
   if (loading.value) return
@@ -294,10 +353,61 @@ async function submitReject() {
   }
 }
 
-onMounted(() => load(true))
+onMounted(() => {
+  load(true)
+  loadPrompt()
+})
 </script>
 
 <style scoped>
+.prompt-card {
+  margin-bottom: 12px;
+  padding: 14px;
+}
+
+.prompt-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.prompt-head h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.prompt-head p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.prompt-actions .btn {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 12px;
+}
+
+.request-remark {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .filter-card {
   margin-bottom: 12px;
   padding: 12px;

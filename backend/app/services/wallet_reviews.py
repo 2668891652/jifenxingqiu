@@ -42,7 +42,10 @@ def create_recharge_request(
 
 
 def create_withdraw_request(
-    db: Session, user: User, amount: int | Decimal
+    db: Session,
+    user: User,
+    amount: int | Decimal,
+    remark: str | None = None,
 ) -> WalletRequest:
     amount = round_points(amount)
     if amount <= 0:
@@ -52,11 +55,13 @@ def create_withdraw_request(
         raise BizError(
             ErrCode.POINTS_INSUFFICIENT, "积分余额不足（含审核中的提现）"
         )
+    note = (remark or "").strip()[:200] or None
     request = WalletRequest(
         user_id=user.id,
         kind="withdraw",
         amount=amount,
         status="pending",
+        remark=note,
         created_at=utcnow(),
     )
     db.add(request)

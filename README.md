@@ -167,7 +167,7 @@ npm run preview
 
 - **概览**：用户、计划、商品、订单、邀请关系、团队长、已认证用户、待审核充值/提现等统计，团队长排行，一键结算到期收益
 - **用户**：按用户ID/邮箱/昵称搜索、分页加载更多、查看积分/直推人数/团队总人数、邀请码/邀请人/身份认证状态、点击“查看团队”查看成员明细（完整邮箱、积分、状态、等级、层级和上级）、修改用户等级、调整积分（会写 `admin_adjust` 流水）、启用/禁用（不能禁用管理员账号）
-- **充值提现**：审核用户提交的充值/提现申请，可按状态、类型、用户搜索，通过或拒绝（可填写拒绝原因）
+- **充值提现**：审核用户提交的充值/提现申请，可按状态、类型、用户搜索，通过或拒绝（可填写拒绝原因）；页面顶部可设置充值提示文案，提现申请会显示用户备注
 - **计划**：新增、编辑、上架/下架（总份数不能小于已售份数），设置计划类型（体验计划 / 其他计划）和每份赠送星球碎片
 - **商品**：新增、编辑、上架/下架，上传/更换商品图片
 - **公告**：发布、编辑、删除
@@ -202,6 +202,8 @@ npm run preview
 - **充值申请**：提交后进入“审核中”，积分不变；管理员通过后才增加积分并写入 `recharge` 流水
 - **提现申请**：需先设置支付密码，提交时带 `pay_password`；提交后进入“审核中”，积分暂不扣减；
   管理员通过后才扣减积分并写入 `withdraw` 流水
+- **提现备注**：用户提交提现时可填写备注（选填，最多 200 字），管理员在审核列表看到“用户备注”，用户自己的申请记录也会显示
+- **充值提示**：管理员在“充值提现”页顶部设置充值提示文案；用户打开充值弹窗时看到提示，点击提示区域即可复制
 - **充值提现记录**：钱包页展示每笔申请的状态（审核中 / 已通过 / 已拒绝）、申请时间、审核时间、拒绝原因
 - **提现额度**：审核中的提现会占用可提现额度，避免重复提交超过余额的申请；如果提交后用户又消费了积分，
   管理员通过时可能因余额不足失败，需要拒绝该申请
@@ -216,13 +218,15 @@ npm run preview
 接口：
 
 - `POST /wallet/recharge`，body：`{"amount": 100.50}`，返回待审核申请
-- `POST /wallet/withdraw`，body：`{"amount": 50.25, "pay_password": "123456"}`，返回待审核申请
+- `POST /wallet/withdraw`，body：`{"amount": 50.25, "pay_password": "123456", "remark": "提现备注"}`，返回待审核申请
+- `GET /wallet` 返回当前用户的积分、碎片和充值提示 `recharge_prompt`
 - `GET /wallet/requests?page&size&status&kind`：我的充值提现申请与审核状态
 - `POST /wallet/transfer`，body：`{"uid": "100003", "amount": 50.50, "remark": "备注", "pay_password": "123456"}`；也可以传 `{"email": "13900000002@example.com", ...}`
 - 管理端：
   - `GET /admin/wallet/requests?page&size&status&kind&keyword`：审核列表
   - `POST /admin/wallet/requests/{id}/approve`：通过申请
   - `POST /admin/wallet/requests/{id}/reject`，body：`{"reason": "拒绝原因"}`：拒绝申请
+  - `GET /admin/recharge-prompt` `PUT /admin/recharge-prompt`，body：`{"text": "充值提示文案"}`：获取/设置充值提示
 
 充值不需要支付密码；提现/转赠未设置支付密码、支付密码错误、重复审核、转赠给自己、对方不存在或对方被禁用都会返回 4000；余额不足返回 4001。
 
@@ -400,7 +404,8 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_email_codes.py` | 6 个邮箱验证码单测：开发模式、Gmail SMTP + 测试收件箱、@example.com 默认发到 SMTP_USER、注册/改密校验、限流与旧码失效、过期与一次性使用 | 6/6 通过 |
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、模拟身份认证、登录密码与支付密码、钱包、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 119/119 通过 |
+| `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、模拟身份认证、登录密码与支付密码、钱包、提现备注、充值提示、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 121/121 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
@@ -524,7 +529,7 @@ sum(每期收益) == 总收益
 | --- | --- |
 | `users` | 用户、邮箱、密码哈希、头像、支付密码哈希、模拟身份认证（姓名/脱敏号/状态/时间）、等级、积分余额、星球碎片、累计收益、管理员标记 |
 | `wallet_transactions` | 积分账本（任何余额变化都有一条） |
-| `wallet_requests` | 充值/提现申请：类型、金额、审核状态、审核人、拒绝原因与审核时间 |
+| `wallet_requests` | 充值/提现申请：类型、金额、用户备注（提现）、审核状态、审核人、拒绝原因与审核时间 |
 | `tasks` | 积分计划：周期、单份积分、总收益率、总份数、限购、计划类型（体验计划 / 其他计划）、每份赠送碎片 |
 | `orders` | 认购订单：状态、开始/到期时间、预计收益、本次赠送碎片、支付方式（积分 / 碎片赠送）、碎片消耗数 |
 | `order_rewards` | 每24小时收益计划（旧版本可能含本金返还），带到期时间与入账状态 |
@@ -533,7 +538,7 @@ sum(每期收益) == 总收益
 | `addresses` | 收货地址：收货人、手机号、地区、详细地址、是否默认 |
 | `invite_codes` | 每用户一条：邀请码、`invited_by`（谁邀请了这个用户） |
 | `announcements` | 公告资讯 |
-| `site_settings` | 站点配置键值表（目前保存 `contact_image` 联系我们图片） |
+| `site_settings` | 站点配置键值表（保存 `contact_image` 联系我们图片和 `recharge_prompt` 充值提示） |
 | `email_codes` | 邮箱验证码：邮箱、用途（注册 / 改密码）、验证码哈希、过期时间、使用时间 |
 | `email_settings` | 管理员后台邮箱配置：SMTP 服务器/端口、发信 Gmail、加密后的应用专用密码、发件人、测试收件邮箱、开发模式、验证码有效期与重发间隔 |
 
@@ -558,7 +563,7 @@ Authorization: Bearer <token>
 | 认证 | `POST /auth/email-code` `POST /auth/register` `POST /auth/login` `GET /auth/me` `POST /auth/identity` | 发送注册邮箱验证码、注册（邀请码 + 验证码必填）、登录（邮箱 + 密码）、当前用户、模拟身份认证 |
 | | `POST /auth/change-password-code` `PUT /auth/me` `PUT /auth/password` `PUT /auth/payment-password` | 发送改密验证码、改昵称/头像、改登录密码（原密码 + 验证码 + 新密码）、设置/修改支付密码 |
 | 钱包 | `GET /wallet` `GET /wallet/transactions?page&size&kind` | 积分概览、流水（`kind=transfer` 合并转出/转入） |
-| | `POST /wallet/recharge` `POST /wallet/withdraw` `GET /wallet/requests` | 提交充值/提现申请（需管理员审核）、我的申请记录；提现需要 `pay_password` |
+| | `POST /wallet/recharge` `POST /wallet/withdraw` `GET /wallet/requests` | 提交充值/提现申请（需管理员审核）、我的申请记录；提现需要 `pay_password`，可带 `remark`；`GET /wallet` 同时返回 `recharge_prompt` |
 | | `POST /wallet/transfer` | 模拟转赠，body：`{"uid": "100003", "amount": 50, "remark": "备注", "pay_password": "123456"}`，也可用 `{"email": "..."}` |
 | 星球碎片 | `GET /fragments/gift-options` `POST /fragments/gift` | 查询可赠送的直推下级/体验计划、用碎片给直推下级赠送体验计划 |
 | 计划 | `GET /tasks` `GET /tasks/tags` `GET /tasks/{id}` | 列表、标签、详情 |
@@ -573,7 +578,8 @@ Authorization: Bearer <token>
 | 内容 | `GET /content/home` `GET /content/contact` `GET /content/announcements` `GET /content/announcements/{id}` | 首页、联系我们图片、公告，公开 |
 | 管理 | `GET /admin/stats` `POST /admin/settle` | 统计（含邀请关系、团队长排行）、手动结算 |
 | | `GET /admin/users` `GET /admin/users/{id}/team` `PUT /admin/users/{id}/level` `PUT /admin/users/{id}/status` `POST /admin/users/{id}/points` | 用户列表（支持用户ID/邮箱/昵称搜索）、团队成员明细、设置等级、启用/禁用、调整积分 |
-| | `GET /admin/wallet/requests` `POST /admin/wallet/requests/{id}/approve` `POST /admin/wallet/requests/{id}/reject` | 充值提现审核：列表、通过、拒绝 |
+| | `GET /admin/wallet/requests` `POST /admin/wallet/requests/{id}/approve` `POST /admin/wallet/requests/{id}/reject` | 充值提现审核：列表（含提现备注）、通过、拒绝 |
+| | `GET /admin/recharge-prompt` `PUT /admin/recharge-prompt` | 获取/设置充值提示文案，body：`{"text": "..."}` |
 | | `GET /admin/tasks` `POST /admin/tasks` `PUT /admin/tasks/{id}` | 计划管理 |
 | | `GET /admin/products` `POST /admin/products` `PUT /admin/products/{id}` | 商品管理 |
 | | `GET /admin/announcements` `POST /admin/announcements` `PUT/DELETE /admin/announcements/{id}` | 公告管理 |
