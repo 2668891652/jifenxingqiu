@@ -7,7 +7,7 @@
     <div class="auth-hero">
       <div class="auth-logo">🌱</div>
       <h1>创建账户</h1>
-      <p>注册即送 500 积分</p>
+      <p>创建你的积分星球账户</p>
     </div>
 
     <form class="form-card auth-form" @submit.prevent="submit">
@@ -190,7 +190,7 @@ async function submit() {
       invite_code: inviteCode,
       email_code: form.email_code.trim()
     })
-    showToast('注册成功，已赠送 500 积分', 'success')
+    showToast('注册成功', 'success')
     router.replace('/')
   } catch {
     // 拦截器已经提示

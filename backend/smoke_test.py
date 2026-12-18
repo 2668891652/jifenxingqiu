@@ -136,7 +136,8 @@ def main() -> int:
     )
     token = res["data"]["token"] if res["code"] == 0 else ""
     user_uid = res["data"]["user"]["uid"] if res["code"] == 0 else ""
-    check("注册赠送 500 积分", res["data"]["user"]["points"] == 500)
+    user_internal_id = res["data"]["user"]["id"] if res["code"] == 0 else 0
+    check("注册不赠送积分", res["data"]["user"]["points"] == 0)
 
     status, res = call(
         "POST",
@@ -290,6 +291,24 @@ def main() -> int:
 
     status, res = call("GET", "/auth/me")
     check("无 token 返回 401", status == 401, f"status={status}")
+
+    status, admin_bootstrap = login_with_password(
+        "13800000000@example.com", "admin123"
+    )
+    bootstrap_admin_token = (
+        admin_bootstrap["data"]["token"] if admin_bootstrap["code"] == 0 else ""
+    )
+    status, res = call(
+        "POST",
+        f"/admin/users/{user_internal_id}/points",
+        bootstrap_admin_token,
+        {"amount": 500, "remark": "测试初始积分"},
+    )
+    check(
+        "管理员补充测试积分",
+        res["code"] == 0 and res["data"]["points"] == 500,
+        str(res)[:160],
+    )
 
     section("钱包与积分计划")
     status, res = call("GET", "/wallet", token)
@@ -808,7 +827,7 @@ def main() -> int:
         str(res)[:200],
     )
     invitee_points = call("GET", "/wallet", invitee_token)[1]["data"]["points"]
-    check("被转赠人余额增加", invitee_points == 550.5, f"points={invitee_points}")
+    check("被转赠人余额增加", invitee_points == 50.5, f"points={invitee_points}")
     sender_transfer = call(
         "GET", "/wallet/transactions?kind=transfer&page=1&size=5", token
     )[1]
