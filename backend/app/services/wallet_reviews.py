@@ -9,6 +9,7 @@ from app.core.errors import BizError, ErrCode
 from app.core.points_math import round_points
 from app.db.session import utcnow
 from app.models import User, WalletRequest
+from app.services.site_settings import normalize_contact_image
 from app.services.wallet_ops import recharge_points, withdraw_points
 
 
@@ -24,16 +25,23 @@ def pending_total(db: Session, user_id: int, kind: str) -> Decimal:
 
 
 def create_recharge_request(
-    db: Session, user: User, amount: int | Decimal
+    db: Session,
+    user: User,
+    amount: int | Decimal,
+    proof_image: str | None = None,
 ) -> WalletRequest:
     amount = round_points(amount)
     if amount <= 0:
         raise BizError(ErrCode.PARAM_ERROR, "充值积分必须大于 0")
+    proof = normalize_contact_image(proof_image)
+    if proof is None:
+        raise BizError(ErrCode.PARAM_ERROR, "请上传充值凭证图片")
     request = WalletRequest(
         user_id=user.id,
         kind="recharge",
         amount=amount,
         status="pending",
+        proof_image=proof,
         created_at=utcnow(),
     )
     db.add(request)

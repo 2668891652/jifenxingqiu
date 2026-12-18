@@ -99,6 +99,10 @@ class WithdrawIn(WalletAmountIn):
     remark: str | None = Field(default=None, max_length=200)
 
 
+class RechargeIn(WalletAmountIn):
+    proof_image: str | None = Field(default=None, max_length=3_000_000)
+
+
 class TransferIn(WalletAmountIn):
     email: str | None = Field(default=None, min_length=3, max_length=254)
     uid: str | int | None = None

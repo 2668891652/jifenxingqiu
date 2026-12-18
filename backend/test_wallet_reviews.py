@@ -13,6 +13,11 @@ TEST_DB = Path(__file__).with_name("test_wallet_reviews.db")
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["PBKDF2_ITERATIONS"] = "1000"
 
+PIXEL = (
+    "data:image/png;base64,"
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
+)
+
 from app.core.errors import BizError, ErrCode  # noqa: E402
 from app.db.session import Base, SessionLocal, engine  # noqa: E402
 from app.models import User, WalletRequest, WalletTransaction  # noqa: E402
@@ -74,10 +79,13 @@ class WalletReviewTestCase(unittest.TestCase):
 
     def test_recharge_request_requires_admin_approval(self):
         user = self._make_user("13900000001")
-        request = create_recharge_request(self.db, user, Decimal("100.50"))
+        request = create_recharge_request(
+            self.db, user, Decimal("100.50"), PIXEL
+        )
         self.db.commit()
 
         self.assertEqual(request.status, "pending")
+        self.assertEqual(request.proof_image, PIXEL)
         self.assertEqual(self.db.get(User, user.id).points, 0)
         self.assertEqual(self._txs(user.id), [])
 
@@ -127,7 +135,7 @@ class WalletReviewTestCase(unittest.TestCase):
 
     def test_rejected_requests_do_not_change_balance(self):
         user = self._make_user("13900000003", points=100)
-        recharge = create_recharge_request(self.db, user, 50)
+        recharge = create_recharge_request(self.db, user, 50, PIXEL)
         self.db.commit()
         recharge = reject_request(self.db, recharge, self.admin, "信息有误")
         self.db.commit()
@@ -206,6 +214,22 @@ class WalletReviewTestCase(unittest.TestCase):
             .count(),
             0,
         )
+
+    def test_recharge_requires_valid_proof_image(self):
+        user = self._make_user("13900000005")
+        with self.assertRaises(BizError) as ctx:
+            create_recharge_request(self.db, user, 10)
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.db.rollback()
+
+        with self.assertRaises(BizError) as ctx:
+            create_recharge_request(self.db, user, 10, "not-an-image")
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.db.rollback()
+
+        request = create_recharge_request(self.db, user, 10, PIXEL)
+        self.db.commit()
+        self.assertEqual(request.proof_image, PIXEL)
 
 
 if __name__ == "__main__":

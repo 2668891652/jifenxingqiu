@@ -85,6 +85,7 @@ class WalletRequest(Base):
     kind: Mapped[str] = mapped_column(String(20), index=True)  # recharge / withdraw
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    proof_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     remark: Mapped[str | None] = mapped_column(String(200), nullable=True)
     reject_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     reviewed_by: Mapped[int | None] = mapped_column(

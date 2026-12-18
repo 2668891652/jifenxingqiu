@@ -37,6 +37,7 @@ def init_db() -> None:
     _ensure_task_plan_type()
     _migrate_product_covers()
     _ensure_wallet_request_remark()
+    _ensure_wallet_request_proof()
 
 
 def _migrate_user_email_column() -> None:
@@ -109,6 +110,22 @@ def _ensure_wallet_request_remark() -> None:
     with engine.begin() as conn:
         conn.execute(
             text("ALTER TABLE wallet_requests ADD COLUMN remark VARCHAR(200)")
+        )
+
+
+def _ensure_wallet_request_proof() -> None:
+    """兼容旧库：wallet_requests 增加充值凭证图片。"""
+    inspector = inspect(engine)
+    if "wallet_requests" not in inspector.get_table_names():
+        return
+    columns = {
+        column["name"] for column in inspector.get_columns("wallet_requests")
+    }
+    if "proof_image" in columns:
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text("ALTER TABLE wallet_requests ADD COLUMN proof_image TEXT")
         )
 
 

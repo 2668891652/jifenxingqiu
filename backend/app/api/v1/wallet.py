@@ -11,7 +11,7 @@ from app.core.responses import ok
 from app.core.user_ids import public_uid
 from app.db.session import utcnow
 from app.models import Order, OrderReward, User, WalletRequest, WalletTransaction
-from app.schemas import TransferIn, WalletAmountIn, WithdrawIn
+from app.schemas import RechargeIn, TransferIn, WalletAmountIn, WithdrawIn
 from app.services.accounts import require_identity_verified, require_pay_password
 from app.services.pagination import paginate
 from app.services.serializers import transaction_dict, wallet_request_dict
@@ -77,12 +77,14 @@ def get_wallet(
 
 @router.post("/recharge", summary="提交充值申请（需管理员审核）")
 def recharge(
-    body: WalletAmountIn,
+    body: RechargeIn,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     require_identity_verified(current_user)
-    request = create_recharge_request(db, current_user, body.amount)
+    request = create_recharge_request(
+        db, current_user, body.amount, body.proof_image
+    )
     db.commit()
     db.refresh(request)
     return ok(

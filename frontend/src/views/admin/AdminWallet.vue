@@ -107,6 +107,16 @@
         <span v-if="req.reviewed_at">审核时间 {{ formatDate(req.reviewed_at, true) }}</span>
         <span v-if="req.reviewer">审核人 {{ req.reviewer.nickname }}</span>
       </div>
+      <div v-if="req.kind === 'recharge' && req.proof_image" class="proof-block">
+        <span class="muted proof-label">充值凭证（点击查看大图）</span>
+        <button
+          class="proof-thumb"
+          type="button"
+          @click="proofPreview = req.proof_image"
+        >
+          <img :src="req.proof_image" alt="充值凭证" />
+        </button>
+      </div>
       <div v-if="req.remark" class="request-remark">
         用户备注：{{ req.remark }}
       </div>
@@ -179,6 +189,10 @@
         </div>
       </form>
     </AdminModal>
+
+    <AdminModal v-if="proofPreview" title="充值凭证" @close="proofPreview = ''">
+      <img :src="proofPreview" class="proof-full" alt="充值凭证" />
+    </AdminModal>
   </div>
 </template>
 
@@ -221,6 +235,7 @@ const workingId = ref(null)
 const rejectTarget = ref(null)
 const rejectReason = ref('')
 const rejecting = ref(false)
+const proofPreview = ref('')
 const promptDraft = ref('')
 const promptSaving = ref(false)
 
@@ -406,6 +421,43 @@ onMounted(() => {
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.proof-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.proof-label {
+  font-size: 11px;
+}
+
+.proof-thumb {
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.proof-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.proof-full {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
 }
 
 .filter-card {

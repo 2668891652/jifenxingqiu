@@ -199,11 +199,12 @@ npm run preview
 
 “我的积分”页面顶部提供“充值 / 提现 / 转赠”三个按钮，全部是模拟积分操作，不接真实支付、不产生真实资金：
 
-- **充值申请**：提交后进入“审核中”，积分不变；管理员通过后才增加积分并写入 `recharge` 流水
+- **充值申请**：必须上传充值凭证图片（JPG/PNG/WebP，自动压缩，原图不超过 2MB），提交后进入“审核中”，积分不变；管理员通过后才增加积分并写入 `recharge` 流水
 - **提现申请**：需先设置支付密码，提交时带 `pay_password`；提交后进入“审核中”，积分暂不扣减；
   管理员通过后才扣减积分并写入 `withdraw` 流水
 - **提现备注**：用户提交提现时可填写备注（选填，最多 200 字），管理员在审核列表看到“用户备注”，用户自己的申请记录也会显示
 - **充值提示**：管理员在“充值提现”页顶部设置充值提示文案；用户打开充值弹窗时看到提示，点击提示区域即可复制
+- **充值凭证**：管理员在充值提现审核列表看到充值凭证缩略图，点击可查看大图；凭证保存在 `wallet_requests.proof_image`
 - **充值提现记录**：钱包页展示每笔申请的状态（审核中 / 已通过 / 已拒绝）、申请时间、审核时间、拒绝原因
 - **提现额度**：审核中的提现会占用可提现额度，避免重复提交超过余额的申请；如果提交后用户又消费了积分，
   管理员通过时可能因余额不足失败，需要拒绝该申请
@@ -217,13 +218,13 @@ npm run preview
 
 接口：
 
-- `POST /wallet/recharge`，body：`{"amount": 100.50}`，返回待审核申请
+- `POST /wallet/recharge`，body：`{"amount": 100.50, "proof_image": "data:image/jpeg;base64,..."}`，凭证图片必填，返回待审核申请
 - `POST /wallet/withdraw`，body：`{"amount": 50.25, "pay_password": "123456", "remark": "提现备注"}`，返回待审核申请
 - `GET /wallet` 返回当前用户的积分、碎片和充值提示 `recharge_prompt`
 - `GET /wallet/requests?page&size&status&kind`：我的充值提现申请与审核状态
 - `POST /wallet/transfer`，body：`{"uid": "100003", "amount": 50.50, "remark": "备注", "pay_password": "123456"}`；也可以传 `{"email": "13900000002@example.com", ...}`
 - 管理端：
-  - `GET /admin/wallet/requests?page&size&status&kind&keyword`：审核列表
+  - `GET /admin/wallet/requests?page&size&status&kind&keyword`：审核列表（充值申请含 `proof_image` 凭证，提现申请含 `remark`）
   - `POST /admin/wallet/requests/{id}/approve`：通过申请
   - `POST /admin/wallet/requests/{id}/reject`，body：`{"reason": "拒绝原因"}`：拒绝申请
   - `GET /admin/recharge-prompt` `PUT /admin/recharge-prompt`，body：`{"text": "充值提示文案"}`：获取/设置充值提示
@@ -393,7 +394,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_addresses.py` | 6 个地址单测：默认地址、切换默认、删除提升、归属校验、空值校验 | 6/6 通过 |
 | `cd backend; python test_invites.py` | 5 个邀请单测：邀请码唯一、初始状态、邀请记录（不发放奖励）、被邀请人视角、团队多层级人数与成员明细 | 5/5 通过 |
 | `cd backend; python test_wallet_ops.py` | 7 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足 | 7/7 通过 |
-| `cd backend; python test_wallet_reviews.py` | 4 个充值提现审核单测：充值申请审核、提现申请审核、拒绝不改变余额、审核中提现占用额度与审批余额校验 | 4/4 通过 |
+| `cd backend; python test_wallet_reviews.py` | 5 个充值提现审核单测：充值申请审核（含凭证）、提现申请审核、拒绝不改变余额、审核中提现占用额度与审批余额校验、充值必须上传有效凭证 | 5/5 通过 |
 | `cd backend; python test_levels.py` | 4 个等级规则单测：新用户普通、仅体验计划为体验用户、其他计划升级 VIP、SVIP 不被自动规则修改 | 4/4 通过 |
 | `cd backend; python test_identity.py` | 5 个模拟身份认证单测：认证与脱敏保存、小写 X 处理、非法输入校验、活动前强制校验、重复认证拒绝 | 5/5 通过 |
 | `cd backend; python test_team_commission.py` | 4 个团队奖励单测：体验计划直推 50%、其他计划直推 10% + 上上级 5%、无上级不发、体验计划不给上上级、重复结算不重复发 | 4/4 通过 |
@@ -405,7 +406,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
 | `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、模拟身份认证、登录密码与支付密码、钱包、提现备注、充值提示、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 121/121 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、模拟身份认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 122/122 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
@@ -529,7 +530,7 @@ sum(每期收益) == 总收益
 | --- | --- |
 | `users` | 用户、邮箱、密码哈希、头像、支付密码哈希、模拟身份认证（姓名/脱敏号/状态/时间）、等级、积分余额、星球碎片、累计收益、管理员标记 |
 | `wallet_transactions` | 积分账本（任何余额变化都有一条） |
-| `wallet_requests` | 充值/提现申请：类型、金额、用户备注（提现）、审核状态、审核人、拒绝原因与审核时间 |
+| `wallet_requests` | 充值/提现申请：类型、金额、充值凭证图片、用户备注（提现）、审核状态、审核人、拒绝原因与审核时间 |
 | `tasks` | 积分计划：周期、单份积分、总收益率、总份数、限购、计划类型（体验计划 / 其他计划）、每份赠送碎片 |
 | `orders` | 认购订单：状态、开始/到期时间、预计收益、本次赠送碎片、支付方式（积分 / 碎片赠送）、碎片消耗数 |
 | `order_rewards` | 每24小时收益计划（旧版本可能含本金返还），带到期时间与入账状态 |
@@ -563,7 +564,7 @@ Authorization: Bearer <token>
 | 认证 | `POST /auth/email-code` `POST /auth/register` `POST /auth/login` `GET /auth/me` `POST /auth/identity` | 发送注册邮箱验证码、注册（邀请码 + 验证码必填）、登录（邮箱 + 密码）、当前用户、模拟身份认证 |
 | | `POST /auth/change-password-code` `PUT /auth/me` `PUT /auth/password` `PUT /auth/payment-password` | 发送改密验证码、改昵称/头像、改登录密码（原密码 + 验证码 + 新密码）、设置/修改支付密码 |
 | 钱包 | `GET /wallet` `GET /wallet/transactions?page&size&kind` | 积分概览、流水（`kind=transfer` 合并转出/转入） |
-| | `POST /wallet/recharge` `POST /wallet/withdraw` `GET /wallet/requests` | 提交充值/提现申请（需管理员审核）、我的申请记录；提现需要 `pay_password`，可带 `remark`；`GET /wallet` 同时返回 `recharge_prompt` |
+| | `POST /wallet/recharge` `POST /wallet/withdraw` `GET /wallet/requests` | 提交充值/提现申请（需管理员审核）、我的申请记录；充值须带 `proof_image` 凭证；提现需要 `pay_password`，可带 `remark`；`GET /wallet` 同时返回 `recharge_prompt` |
 | | `POST /wallet/transfer` | 模拟转赠，body：`{"uid": "100003", "amount": 50, "remark": "备注", "pay_password": "123456"}`，也可用 `{"email": "..."}` |
 | 星球碎片 | `GET /fragments/gift-options` `POST /fragments/gift` | 查询可赠送的直推下级/体验计划、用碎片给直推下级赠送体验计划 |
 | 计划 | `GET /tasks` `GET /tasks/tags` `GET /tasks/{id}` | 列表、标签、详情 |
@@ -706,6 +707,7 @@ points-platform/
 - 头像以 base64 data URL 直接存在用户表中，没有对象存储/CDN；生产环境建议改存对象存储；
 - 联系我们图片同样以 base64 data URL 存在 `site_settings` 表中，只能设置一张图片，且没有对象存储/CDN；生产环境建议使用对象存储并限制图片尺寸；
 - 商城商品图片以 data URL 存在 `products.cover` 中（或使用 `frontend/public/products` 的静态示例图），没有对象存储/CDN；生产环境建议上传对象存储并做压缩、CDN 与访问控制；
+- 充值凭证图片以 data URL 存在 `wallet_requests.proof_image` 中，未接入对象存储；生产环境建议使用对象存储并限制凭证访问权限；
 - 邮箱验证码依赖 Gmail SMTP（应用专用密码）；管理员可在后台配置，未配置或开启开发模式时验证码直接返回前端并写入日志，仅适合本地演示；应用专用密码用 `SECRET_KEY` 派生的轻量加密保存在 `email_settings` 表，生产环境应使用 KMS/密钥管理、关闭开发模式、使用专用发信服务，并增加 IP/账号级限流和验证码尝试次数限制；
 - 登录只需“邮箱 + 密码”，不需要验证码；注册和修改登录密码仍需要邮箱验证码；暂不支持忘记密码、修改邮箱；验证码记录保存在 `email_codes` 表中，没有清理任务；
 - 账号体系已改为邮箱，但收货地址中的收货人联系电话仍为手机号（地址字段，不用于登录或验证码）；

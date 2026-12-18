@@ -208,6 +208,7 @@ def wallet_request_dict(
         "kind": request.kind,
         "amount": _money(request.amount),
         "status": request.status,
+        "proof_image": request.proof_image or None,
         "remark": request.remark or None,
         "reject_reason": request.reject_reason or None,
         "created_at": _dt(request.created_at),

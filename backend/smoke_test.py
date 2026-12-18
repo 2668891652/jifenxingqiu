@@ -657,7 +657,14 @@ def main() -> int:
     )
     check("支付密码错误被拒绝（4000）", res["code"] == 4000, str(res))
 
-    status, res = call("POST", "/wallet/recharge", token, {"amount": 300.5})
+    status, res = call("POST", "/wallet/recharge", token, {"amount": 10})
+    check("充值必须上传凭证图片（4000）", res["code"] == 4000, str(res))
+    status, res = call(
+        "POST",
+        "/wallet/recharge",
+        token,
+        {"amount": 300.5, "proof_image": avatar},
+    )
     recharge_req = res["data"].get("request", {}) if res["code"] == 0 else {}
     recharge_req_id = recharge_req.get("id")
     check(
@@ -666,6 +673,7 @@ def main() -> int:
         and recharge_req.get("kind") == "recharge"
         and recharge_req.get("status") == "pending"
         and recharge_req.get("amount") == 300.5
+        and recharge_req.get("proof_image") == avatar
         and res["data"]["points"] == before,
         str(res)[:200],
     )
@@ -700,6 +708,11 @@ def main() -> int:
         res["code"] == 0
         and recharge_req_id in pending_ids
         and withdraw_req_id in pending_ids
+        and any(
+            item["id"] == recharge_req_id
+            and item.get("proof_image") == avatar
+            for item in pending_reqs
+        )
         and any(
             item["id"] == withdraw_req_id
             and item.get("remark") == "测试提现备注"
@@ -742,6 +755,11 @@ def main() -> int:
         and recharge_req_id in admin_pending_ids
         and withdraw_req_id in admin_pending_ids
         and any(
+            item["id"] == recharge_req_id
+            and item.get("proof_image") == avatar
+            for item in admin_pending
+        )
+        and any(
             item["id"] == withdraw_req_id
             and item.get("remark") == "测试提现备注"
             for item in admin_pending
@@ -775,7 +793,12 @@ def main() -> int:
     )
     check("重复审核被拒绝（4000）", res["code"] == 4000, str(res))
 
-    status, res = call("POST", "/wallet/recharge", token, {"amount": 50})
+    status, res = call(
+        "POST",
+        "/wallet/recharge",
+        token,
+        {"amount": 50, "proof_image": avatar},
+    )
     rejected_recharge_id = (
         res["data"]["request"]["id"] if res["code"] == 0 else 0
     )

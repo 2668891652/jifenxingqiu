@@ -216,6 +216,36 @@
             </button>
           </div>
         </div>
+        <div v-if="actionModal === 'recharge'" class="field">
+          <label>充值凭证 <span class="required-mark">*</span></label>
+          <div class="proof-picker">
+            <button class="proof-preview" type="button" @click="pickProof">
+              <img v-if="proofPreview" :src="proofPreview" alt="充值凭证预览" />
+              <span v-else>＋<br />上传凭证</span>
+            </button>
+            <div class="proof-info">
+              <button class="btn btn-ghost btn-small proof-button" type="button" @click="pickProof">
+                {{ proofPreview ? '更换图片' : '选择图片' }}
+              </button>
+              <span class="field-help">请上传充值转账截图，支持 JPG / PNG / WebP，会自动压缩。</span>
+              <button
+                v-if="proofPreview"
+                class="link-button"
+                type="button"
+                @click="clearProof"
+              >
+                移除凭证
+              </button>
+            </div>
+          </div>
+          <input
+            ref="proofInput"
+            class="file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            @change="onProofChange"
+          />
+        </div>
         <div v-if="actionModal !== 'recharge'" class="field">
           <label for="wallet-pay-password">支付密码</label>
           <input
@@ -408,6 +438,8 @@ const requestsLoading = ref(false)
 const actionModal = ref('')
 const actionSaving = ref(false)
 const actionForm = reactive({ amount: '', target: '', remark: '', pay_password: '' })
+const proofPreview = ref('')
+const proofInput = ref(null)
 const giftModalOpen = ref(false)
 const giftLoading = ref(false)
 const giftSaving = ref(false)
@@ -458,6 +490,7 @@ function openAction(type) {
   actionForm.target = ''
   actionForm.remark = ''
   actionForm.pay_password = ''
+  proofPreview.value = ''
   actionModal.value = type
 }
 
@@ -472,6 +505,52 @@ function setQuickAmount(value) {
 
 function fillAll() {
   actionForm.amount = String(availableToWithdraw.value)
+}
+
+function pickProof() {
+  proofInput.value?.click()
+}
+
+function clearProof() {
+  proofPreview.value = ''
+}
+
+function onProofChange(event) {
+  const file = event.target.files?.[0]
+  event.target.value = ''
+  if (!file) return
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    showToast('仅支持 JPG / PNG / WebP 图片', 'error')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('图片不能超过 5MB', 'error')
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const maxSide = 1200
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+      canvas.width = Math.max(1, Math.round(img.width * scale))
+      canvas.height = Math.max(1, Math.round(img.height * scale))
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        showToast('图片处理失败', 'error')
+        return
+      }
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      proofPreview.value = canvas.toDataURL('image/jpeg', 0.85)
+    }
+    img.onerror = () => showToast('图片读取失败', 'error')
+    img.src = reader.result
+  }
+  reader.onerror = () => showToast('图片读取失败', 'error')
+  reader.readAsDataURL(file)
 }
 
 async function copyRechargePrompt() {
@@ -597,11 +676,15 @@ async function submitAction() {
     showToast('请输入 6 位支付密码', 'error')
     return
   }
+  if (type === 'recharge' && !proofPreview.value) {
+    showToast('请上传充值凭证图片', 'error')
+    return
+  }
 
   actionSaving.value = true
   try {
     if (type === 'recharge') {
-      await rechargeWallet({ amount })
+      await rechargeWallet({ amount, proof_image: proofPreview.value })
       showToast('充值申请已提交，等待管理员审核', 'success')
     } else if (type === 'withdraw') {
       await withdrawWallet({
@@ -622,6 +705,7 @@ async function submitAction() {
       showToast(`已转赠 ${formatPoints(amount)} 积分给 ${result.recipient.nickname}`, 'success')
     }
     actionModal.value = ''
+    proofPreview.value = ''
     filter.value = ''
     await Promise.all([loadWallet(), loadTransactions(true), loadRequests(true)])
   } catch {
@@ -903,6 +987,67 @@ onMounted(async () => {
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.required-mark {
+  color: #e5484d;
+}
+
+.proof-picker {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.proof-preview {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.proof-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.proof-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.proof-button {
+  width: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.file-input {
+  display: none;
 }
 
 .tx-card {
