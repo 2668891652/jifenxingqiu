@@ -86,11 +86,11 @@
             class="input"
             type="email"
             maxlength="254"
-            placeholder="留空则演示账号自动发到发信 Gmail"
+            placeholder="留空则发到用户邮箱"
             autocomplete="off"
           />
           <span class="field-help">
-            填写后所有验证码都实际发到这个邮箱；留空时 @example.com 演示账号的验证码自动发到发信 Gmail，真实用户发到自己的邮箱。
+            填写后所有验证码都实际发到这个邮箱；留空时验证码发到用户填写的邮箱（@example.com 地址会兜底发到发信 Gmail）。
           </span>
         </div>
         <div class="field">

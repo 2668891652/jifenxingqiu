@@ -72,37 +72,6 @@
       </div>
     </form>
 
-    <div class="card demo-card">
-      <div class="row-between">
-        <strong>演示账号</strong>
-        <span class="muted">点一下自动填充，再获取验证码</span>
-      </div>
-      <button
-        class="demo-item"
-        type="button"
-        @click="fill('13900000001@example.com', '123456')"
-      >
-        <span>演示用户 A</span>
-        <span class="muted demo-mail">13900000001@example.com / 123456</span>
-      </button>
-      <button
-        class="demo-item"
-        type="button"
-        @click="fill('13900000002@example.com', '123456')"
-      >
-        <span>演示用户 B</span>
-        <span class="muted demo-mail">13900000002@example.com / 123456</span>
-      </button>
-      <button
-        class="demo-item"
-        type="button"
-        @click="fill('13800000000@example.com', 'admin123')"
-      >
-        <span>管理员</span>
-        <span class="muted demo-mail">13800000000@example.com / admin123</span>
-      </button>
-    </div>
-
   </div>
 </template>
 
@@ -135,13 +104,6 @@ const {
     devCode.value = code
   }
 })
-
-function fill(email, password) {
-  form.email = email
-  form.password = password
-  form.email_code = ''
-  devCode.value = ''
-}
 
 async function submit() {
   const email = normalizeEmail(form.email)
@@ -245,36 +207,6 @@ async function submit() {
   color: var(--muted);
   font-size: 13px;
   text-align: center;
-}
-
-.demo-card {
-  padding: 14px 16px 6px;
-}
-
-.demo-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 12px 0;
-  border: 0;
-  border-bottom: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.demo-item:last-child {
-  border-bottom: 0;
-}
-
-.demo-mail {
-  font-size: 11px;
-  text-align: right;
-  word-break: break-all;
 }
 
 </style>
