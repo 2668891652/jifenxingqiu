@@ -11,6 +11,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["PBKDF2_ITERATIONS"] = "1000"
 
 from app.core.errors import BizError, ErrCode  # noqa: E402
+from app.core.user_ids import public_uid  # noqa: E402
 from app.db.session import Base, SessionLocal, engine, utcnow  # noqa: E402
 from app.models import Order, Task, User, WalletTransaction  # noqa: E402
 from app.services.fragments import (  # noqa: E402
@@ -98,7 +99,7 @@ class FragmentGiftTestCase(unittest.TestCase):
         self.assertEqual(options["fragments"], 2)
         self.assertEqual(
             [item["uid"] for item in options["recipients"]],
-            ["184990"],
+            [public_uid(recipient.id)],
         )
         self.assertEqual([item["id"] for item in options["plans"]], [task.id])
 

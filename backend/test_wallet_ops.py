@@ -183,10 +183,11 @@ class WalletOpsTestCase(unittest.TestCase):
         sender = self._make_user("13900000009", points=100)
         recipient = self._make_user("13900000010")
         self.assertEqual(public_uid(1), "100001")
-        self.assertEqual(public_uid(2), "184990")
-        self.assertEqual(public_uid(3), "184991")
+        self.assertEqual(public_uid(2), "514567")
+        self.assertEqual(public_uid(3), "672215")
         uid = public_uid(recipient.id)
-        self.assertEqual(uid, "184990")
+        self.assertEqual(uid, "514567")
+        self.assertTrue(184990 <= int(uid) <= 999999)
         self.assertEqual(internal_user_id(uid), recipient.id)
 
         out_sender, out_recipient = transfer_points(

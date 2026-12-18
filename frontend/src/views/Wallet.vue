@@ -165,7 +165,7 @@
             v-model.trim="actionForm.target"
             class="input"
             maxlength="254"
-            placeholder="如 184990 或 friend@example.com"
+            placeholder="如 514567 或 friend@example.com"
           />
           <span class="field-help">对方可在“我的”页面查看自己的用户ID；也可以直接填注册邮箱。</span>
         </div>
