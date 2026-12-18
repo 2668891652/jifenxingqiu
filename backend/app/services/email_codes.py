@@ -29,7 +29,6 @@ logger = logging.getLogger(__name__)
 
 PURPOSE_LABELS = {
     "register": "注册",
-    "login": "登录",
     "change_password": "修改登录密码",
 }
 
@@ -140,7 +139,7 @@ def request_email_code(db: Session, email: str, purpose: str) -> dict:
         exists = db.scalar(select(User.id).where(User.email == email))
         if exists is not None:
             raise BizError(ErrCode.EMAIL_REGISTERED, "邮箱已注册")
-    elif purpose in ("login", "change_password"):
+    elif purpose == "change_password":
         user = db.scalar(select(User).where(User.email == email))
         if user is None:
             raise BizError(ErrCode.EMAIL_NOT_REGISTERED, "邮箱未注册")

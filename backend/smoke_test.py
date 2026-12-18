@@ -57,14 +57,8 @@ def send_email_code(email: str, purpose: str):
     return call("POST", "/auth/email-code", body={"email": email, "purpose": purpose})
 
 
-def login_with_email_code(email: str, password: str):
-    status, res = send_email_code(email, "login")
-    code = res["data"].get("dev_code") if res["code"] == 0 else ""
-    return call(
-        "POST",
-        "/auth/login",
-        body={"email": email, "password": password, "email_code": code or "000000"},
-    )
+def login_with_password(email: str, password: str):
+    return call("POST", "/auth/login", body={"email": email, "password": password})
 
 
 def main() -> int:
@@ -88,7 +82,7 @@ def main() -> int:
     check("GET /content/announcements/{id}", res["code"] == 0 and bool(res["data"]["content"]))
 
     section("注册与登录")
-    status, res = login_with_email_code("13900000002@example.com", "123456")
+    status, res = login_with_password("13900000002@example.com", "123456")
     demo_b_token = res["data"]["token"] if res["code"] == 0 else ""
     status, res = call("GET", "/invite/info", demo_b_token)
     initial_invite_code = res["data"]["code"] if res["code"] == 0 else ""
@@ -144,30 +138,12 @@ def main() -> int:
     user_uid = res["data"]["user"]["uid"] if res["code"] == 0 else ""
     check("注册赠送 500 积分", res["data"]["user"]["points"] == 500)
 
-    status, code_res = send_email_code(email, "login")
-    login_code = code_res["data"].get("dev_code") if code_res["code"] == 0 else ""
-    check(
-        "发送登录邮箱验证码",
-        code_res["code"] == 0 and bool(login_code),
-        str(code_res)[:160],
-    )
     status, res = call(
         "POST",
         "/auth/login",
-        body={"email": email, "password": "bad", "email_code": login_code},
+        body={"email": email, "password": "bad"},
     )
     check("错误密码返回业务码 4011", res["code"] == 4011, str(res))
-    wrong_login_code = "000000" if login_code != "000000" else "999999"
-    status, res = call(
-        "POST",
-        "/auth/login",
-        body={
-            "email": email,
-            "password": "123456",
-            "email_code": wrong_login_code,
-        },
-    )
-    check("登录验证码错误被拒绝（4015）", res["code"] == 4015, str(res))
 
     status, res = call("GET", "/auth/me", token)
     check(
@@ -304,10 +280,10 @@ def main() -> int:
     status, res = call(
         "POST",
         "/auth/login",
-        body={"email": email, "password": "123456", "email_code": login_code},
+        body={"email": email, "password": "123456"},
     )
     check(
-        "邮箱 + 密码 + 邮箱验证码可以登录",
+        "邮箱 + 密码可以登录",
         res["code"] == 0 and bool(res["data"]["token"]),
         str(res)[:160],
     )
@@ -704,7 +680,7 @@ def main() -> int:
         str(res)[:200],
     )
 
-    status, res = login_with_email_code("13800000000@example.com", "admin123")
+    status, res = login_with_password("13800000000@example.com", "admin123")
     review_admin_token = res["data"]["token"] if res["code"] == 0 else ""
     status, res = call(
         "GET",
@@ -939,7 +915,7 @@ def main() -> int:
     )
 
     section("管理员演示")
-    status, res = login_with_email_code("13800000000@example.com", "admin123")
+    status, res = login_with_password("13800000000@example.com", "admin123")
     admin_token = res["data"]["token"] if res["code"] == 0 else ""
     check("管理员登录", res["code"] == 0, str(res)[:160])
     status, res = call("PUT", "/admin/contact", admin_token, {"image": avatar})
@@ -1345,18 +1321,16 @@ def main() -> int:
         },
     )
     check("修改登录密码", res["code"] == 0, str(res)[:160])
-    status, res = send_email_code(email, "login")
-    relogin_code = res["data"].get("dev_code") if res["code"] == 0 else ""
     status, res = call(
         "POST",
         "/auth/login",
-        body={"email": email, "password": "123456", "email_code": relogin_code},
+        body={"email": email, "password": "123456"},
     )
     check("旧登录密码失效", res["code"] == 4011, str(res)[:160])
     status, res = call(
         "POST",
         "/auth/login",
-        body={"email": email, "password": "654321", "email_code": relogin_code},
+        body={"email": email, "password": "654321"},
     )
     check(
         "新登录密码可以登录",

@@ -2,7 +2,7 @@
   <div>
     <div class="section-head">
       <h2>邮箱配置</h2>
-      <span class="muted">注册、登录、修改登录密码的验证码发信设置</span>
+      <span class="muted">注册、修改登录密码的验证码发信设置</span>
     </div>
 
     <div class="card status-card">
@@ -16,7 +16,7 @@
         <span class="muted">配置来源：{{ sourceLabel }}</span>
       </div>
       <p class="muted tip">
-        保存后立即生效，无需重启后端。验证码用于注册、登录、修改登录密码。
+        保存后立即生效，无需重启后端。验证码用于注册、修改登录密码。
       </p>
     </div>
 
@@ -144,7 +144,7 @@
       </div>
 
       <p v-if="form.dev_mode" class="dev-note">
-        当前为开发模式：验证码不会真实发送，会在登录/注册/改密页面自动填入；后端日志也会输出验证码。
+        当前为开发模式：验证码不会真实发送，会在注册/改密页面自动填入；后端日志也会输出验证码。
       </p>
       <p v-if="!form.dev_mode && !savedConfigured" class="dev-note warn">
         关闭开发模式前，请先填写发信 Gmail 邮箱和应用专用密码并保存。

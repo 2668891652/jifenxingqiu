@@ -59,33 +59,50 @@ class EmailCodeTestCase(unittest.TestCase):
             )
         self.assertEqual(ctx.exception.code, ErrCode.EMAIL_CODE_INVALID)
 
-    def test_login_code_requires_registered_active_user(self):
-        with self.assertRaises(BizError) as ctx:
-            request_email_code(self.db, "missing@example.com", "login")
-        self.assertEqual(ctx.exception.code, ErrCode.EMAIL_NOT_REGISTERED)
-
+    def test_register_and_change_password_code_rules(self):
+        existing = User(
+            email="exists@example.com", password_hash="x", nickname="已有"
+        )
         disabled = User(
             email="disabled@example.com",
             password_hash="x",
             nickname="禁用",
             status=0,
         )
-        self.db.add(disabled)
-        self.db.commit()
-        with self.assertRaises(BizError) as ctx:
-            request_email_code(self.db, "disabled@example.com", "login")
-        self.assertEqual(ctx.exception.code, ErrCode.ACCOUNT_DISABLED)
-
         active = User(
             email="active@example.com",
             password_hash="x",
             nickname="正常",
         )
-        self.db.add(active)
+        self.db.add_all([existing, disabled, active])
         self.db.commit()
-        result = request_email_code(self.db, "active@example.com", "login")
+
+        with self.assertRaises(BizError) as ctx:
+            request_email_code(self.db, "exists@example.com", "register")
+        self.assertEqual(ctx.exception.code, ErrCode.EMAIL_REGISTERED)
+
+        with self.assertRaises(BizError) as ctx:
+            request_email_code(
+                self.db, "missing@example.com", "change_password"
+            )
+        self.assertEqual(ctx.exception.code, ErrCode.EMAIL_NOT_REGISTERED)
+
+        with self.assertRaises(BizError) as ctx:
+            request_email_code(
+                self.db, "disabled@example.com", "change_password"
+            )
+        self.assertEqual(ctx.exception.code, ErrCode.ACCOUNT_DISABLED)
+
+        result = request_email_code(
+            self.db, "active@example.com", "change_password"
+        )
         self.db.commit()
         self.assertIsNotNone(result["dev_code"])
+
+        # 登录不再发送/使用验证码
+        with self.assertRaises(BizError) as ctx:
+            request_email_code(self.db, "active@example.com", "login")
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
 
     def test_rate_limit_and_old_code_invalidation(self):
         first = request_email_code(self.db, "flow@example.com", "register")

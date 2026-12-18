@@ -21,38 +21,6 @@
         />
       </div>
       <div class="field">
-        <label for="login-code">邮箱验证码</label>
-        <div class="code-row">
-          <input
-            id="login-code"
-            v-model.trim="form.email_code"
-            class="input"
-            inputmode="numeric"
-            maxlength="6"
-            placeholder="6 位验证码"
-            autocomplete="one-time-code"
-          />
-          <button
-            class="btn btn-ghost code-button"
-            type="button"
-            :disabled="codeSending || codeSeconds > 0"
-            @click="sendCode"
-          >
-            {{
-              codeSending
-                ? '发送中...'
-                : codeSeconds > 0
-                  ? `${codeSeconds}s 后重发`
-                  : '获取验证码'
-            }}
-          </button>
-        </div>
-        <span class="field-help">验证码用于登录验证，10 分钟内有效。</span>
-        <span v-if="devCode" class="field-help dev-code">
-          开发模式验证码：{{ devCode }}（已自动填入）
-        </span>
-      </div>
-      <div class="field">
         <label for="login-password">密码</label>
         <input
           id="login-password"
@@ -78,8 +46,6 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { sendEmailCode } from '../api'
-import { useEmailCode } from '../composables/useEmailCode'
 import { useUserStore } from '../stores/user'
 import { isValidEmail, normalizeEmail } from '../utils/email'
 import { showToast } from '../utils/toast'
@@ -88,22 +54,8 @@ const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 
-const form = reactive({ email: '', email_code: '', password: '' })
-const devCode = ref('')
+const form = reactive({ email: '', password: '' })
 const loading = ref(false)
-
-const {
-  sending: codeSending,
-  seconds: codeSeconds,
-  send: sendCode
-} = useEmailCode({
-  getEmail: () => form.email,
-  sendRequest: (email) => sendEmailCode({ email, purpose: 'login' }),
-  onCode: (code) => {
-    form.email_code = code
-    devCode.value = code
-  }
-})
 
 async function submit() {
   const email = normalizeEmail(form.email)
@@ -115,16 +67,11 @@ async function submit() {
     showToast('请输入密码', 'error')
     return
   }
-  if (!/^\d{6}$/.test(form.email_code.trim())) {
-    showToast('请输入 6 位邮箱验证码', 'error')
-    return
-  }
   loading.value = true
   try {
     const loggedInUser = await userStore.login({
       email,
-      password: form.password,
-      email_code: form.email_code.trim()
+      password: form.password
     })
     showToast('登录成功', 'success')
     const target = route.query.redirect || (loggedInUser?.is_admin ? '/admin' : '/')
@@ -177,29 +124,6 @@ async function submit() {
 
 .auth-form {
   margin-bottom: 14px;
-}
-
-.code-row {
-  display: flex;
-  gap: 8px;
-}
-
-.code-row .input {
-  flex: 1;
-  min-width: 0;
-}
-
-.code-button {
-  flex: 0 0 auto;
-  width: auto;
-  min-height: 44px;
-  padding: 8px 12px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.dev-code {
-  color: var(--primary);
 }
 
 .auth-switch {

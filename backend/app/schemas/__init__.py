@@ -17,12 +17,11 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=64)
-    email_code: str = Field(min_length=6, max_length=6)
 
 
 class EmailCodeIn(BaseModel):
     email: str = Field(min_length=3, max_length=254)
-    purpose: Literal["register", "login"]
+    purpose: Literal["register"]
 
 
 class UpdateMeIn(BaseModel):

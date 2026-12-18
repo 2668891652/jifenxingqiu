@@ -103,7 +103,7 @@ def send_change_password_code(
     return ok(result)
 
 
-@router.post("/login", summary="登录（邮箱密码 + 邮箱验证码）")
+@router.post("/login", summary="登录（邮箱 + 密码）")
 def login(body: LoginIn, db: Session = Depends(get_db)):
     email = normalize_email(body.email)
     user = db.scalar(select(User).where(User.email == email))
@@ -111,8 +111,6 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
         raise BizError(ErrCode.BAD_CREDENTIALS, "邮箱或密码错误")
     if user.status != 1:
         raise BizError(ErrCode.ACCOUNT_DISABLED, "账号已被禁用")
-    verify_email_code(db, email, "login", body.email_code)
-    db.commit()
     return ok({"token": create_access_token(user.id), "user": user_dict(user)})
 
 
