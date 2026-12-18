@@ -77,8 +77,8 @@ npm run preview
 
 | 用户ID | 邮箱 | 密码 | 等级 | 说明 |
 | --- | --- | --- | --- | --- |
-| `100002` | `13900000001@example.com` | `123456` | VIP用户 | 演示用户 A（有历史订单和收益） |
-| `100003` | `13900000002@example.com` | `123456` | 普通用户 | 演示用户 B（暂无计划订单） |
+| `184990` | `13900000001@example.com` | `123456` | VIP用户 | 演示用户 A（有历史订单和收益） |
+| `184991` | `13900000002@example.com` | `123456` | 普通用户 | 演示用户 B（暂无计划订单） |
 | `100001` | `13800000000@example.com` | `admin123` | SVIP用户 | 管理员（可调用 `/admin/stats`、`/admin/settle`） |
 
 登录页输入邮箱和密码即可直接登录。
@@ -96,12 +96,12 @@ npm run preview
 
 | 用户ID | 邮箱 | 昵称 | 等级 | 积分 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `100004` | `13900000003@example.com` | 小明 | 普通用户 | 1200 | 正常 |
-| `100005` | `13900000004@example.com` | 小红 | 普通用户 | 800 | 正常 |
-| `100006` | `13900000005@example.com` | 阿杰 | 普通用户 | 2560 | 默认禁用 |
-| `100007` | `13900000006@example.com` | 小雨 | 普通用户 | 0 | 正常 |
-| `100008` | `13900000007@example.com` | 老王 | 普通用户 | 5000 | 正常 |
-| `100009` | `13900000008@example.com` | 小美 | 普通用户 | 360 | 正常 |
+| `184992` | `13900000003@example.com` | 小明 | 普通用户 | 1200 | 正常 |
+| `184993` | `13900000004@example.com` | 小红 | 普通用户 | 800 | 正常 |
+| `184994` | `13900000005@example.com` | 阿杰 | 普通用户 | 2560 | 默认禁用 |
+| `184995` | `13900000006@example.com` | 小雨 | 普通用户 | 0 | 正常 |
+| `184996` | `13900000007@example.com` | 老王 | 普通用户 | 5000 | 正常 |
+| `184997` | `13900000008@example.com` | 小美 | 普通用户 | 360 | 正常 |
 
 > 以上是种子数据初始值；运行期间可以在管理后台调整积分、等级和状态，实际以页面显示为准。
 
@@ -110,7 +110,7 @@ npm run preview
 - 邮箱：`13700000001@example.com` ~ `13700000300@example.com`，密码统一为 `123456`
 - 昵称：按姓氏 + 名字组合生成；积分、加入时间按规则分布；初始等级均为普通用户
 - 其中约 12 个账号默认禁用，用于测试禁用状态
-- 用户ID：`100010` ~ `100309`；加上前面 9 个，共约 **309 个用户**
+- 用户ID：`184998` ~ `185297`；加上前面 9 个，共约 **309 个用户**
 - 管理后台用户列表已支持“加载更多”分页，可按用户ID/邮箱/昵称搜索
 - 批量用户已补邀请关系：按顺序轮流分配给 6 位启用中的演示用户
   （小星、阿月、小明、小红、小雨、老王），每人 50 个直推，每个批量用户都有自己的邀请码
@@ -222,7 +222,7 @@ npm run preview
 - `POST /wallet/withdraw`，body：`{"amount": 50.25, "pay_password": "123456", "remark": "提现备注"}`，返回待审核申请
 - `GET /wallet` 返回当前用户的积分、碎片和充值提示 `recharge_prompt`
 - `GET /wallet/requests?page&size&status&kind`：我的充值提现申请与审核状态
-- `POST /wallet/transfer`，body：`{"uid": "100003", "amount": 50.50, "remark": "备注", "pay_password": "123456"}`；也可以传 `{"email": "13900000002@example.com", ...}`
+- `POST /wallet/transfer`，body：`{"uid": "184991", "amount": 50.50, "remark": "备注", "pay_password": "123456"}`；也可以传 `{"email": "13900000002@example.com", ...}`
 - 管理端：
   - `GET /admin/wallet/requests?page&size&status&kind&keyword`：审核列表（充值申请含 `proof_image` 凭证，提现申请含 `remark`）
   - `POST /admin/wallet/requests/{id}/approve`：通过申请
@@ -233,8 +233,11 @@ npm run preview
 
 ### 1.10 用户 ID
 
-每个用户有一个对外使用的“用户ID”，格式为 `100000 + 内部自增ID`：
-例如内部 ID 为 2，对外的用户ID就是 `100002`。用户ID由内部主键派生，不需要新增数据库字段。
+每个用户有一个对外使用的“用户ID”：
+
+- 管理员（内部 ID 1）固定为 `100001`
+- 其他用户从 `184990` 开始顺序分配：内部 ID 2 → `184990`，内部 ID 3 → `184991`，以此类推
+- 用户ID由内部主键派生，不需要新增数据库字段
 
 - **查看/复制**：“我的”页面昵称下方会显示用户ID，可一键复制
 - **登录**：登录页使用“邮箱 + 密码”，不再支持用户ID直接登录
@@ -296,7 +299,7 @@ npm run preview
 接口：
 
 - `GET /fragments/gift-options`：返回碎片余额、可赠送的直推下级、上架中的体验计划、每次消耗碎片数
-- `POST /fragments/gift`，body：`{"recipient_uid": "100003", "task_id": 1}`：使用碎片赠送体验计划
+- `POST /fragments/gift`，body：`{"recipient_uid": "184991", "task_id": 1}`：使用碎片赠送体验计划
 
 ### 1.13 邮箱验证码与 Gmail 配置
 
@@ -565,7 +568,7 @@ Authorization: Bearer <token>
 | | `POST /auth/change-password-code` `PUT /auth/me` `PUT /auth/password` `PUT /auth/payment-password` | 发送改密验证码、改昵称/头像、改登录密码（原密码 + 验证码 + 新密码）、设置/修改支付密码 |
 | 钱包 | `GET /wallet` `GET /wallet/transactions?page&size&kind` | 积分概览、流水（`kind=transfer` 合并转出/转入） |
 | | `POST /wallet/recharge` `POST /wallet/withdraw` `GET /wallet/requests` | 提交充值/提现申请（需管理员审核）、我的申请记录；充值须带 `proof_image` 凭证；提现需要 `pay_password`，可带 `remark`；`GET /wallet` 同时返回 `recharge_prompt` |
-| | `POST /wallet/transfer` | 模拟转赠，body：`{"uid": "100003", "amount": 50, "remark": "备注", "pay_password": "123456"}`，也可用 `{"email": "..."}` |
+| | `POST /wallet/transfer` | 模拟转赠，body：`{"uid": "184991", "amount": 50, "remark": "备注", "pay_password": "123456"}`，也可用 `{"email": "..."}` |
 | 星球碎片 | `GET /fragments/gift-options` `POST /fragments/gift` | 查询可赠送的直推下级/体验计划、用碎片给直推下级赠送体验计划 |
 | 计划 | `GET /tasks` `GET /tasks/tags` `GET /tasks/{id}` | 列表、标签、详情 |
 | | `POST /tasks/{id}/subscribe` | 认购，body：`{"units": 1}` |

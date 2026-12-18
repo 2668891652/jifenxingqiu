@@ -14,7 +14,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
 os.environ["PBKDF2_ITERATIONS"] = "1000"
 
 from app.core.errors import BizError, ErrCode  # noqa: E402
-from app.core.user_ids import public_uid  # noqa: E402
+from app.core.user_ids import internal_user_id, public_uid  # noqa: E402
 from app.db.session import Base, SessionLocal, engine  # noqa: E402
 from app.models import User, WalletTransaction  # noqa: E402
 from app.services.points import change_points  # noqa: E402
@@ -182,8 +182,12 @@ class WalletOpsTestCase(unittest.TestCase):
     def test_transfer_by_public_uid(self):
         sender = self._make_user("13900000009", points=100)
         recipient = self._make_user("13900000010")
+        self.assertEqual(public_uid(1), "100001")
+        self.assertEqual(public_uid(2), "184990")
+        self.assertEqual(public_uid(3), "184991")
         uid = public_uid(recipient.id)
-        self.assertEqual(uid, "100002")
+        self.assertEqual(uid, "184990")
+        self.assertEqual(internal_user_id(uid), recipient.id)
 
         out_sender, out_recipient = transfer_points(
             self.db, sender, uid, 30

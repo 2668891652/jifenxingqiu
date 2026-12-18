@@ -98,7 +98,7 @@ class FragmentGiftTestCase(unittest.TestCase):
         self.assertEqual(options["fragments"], 2)
         self.assertEqual(
             [item["uid"] for item in options["recipients"]],
-            ["100002"],
+            ["184990"],
         )
         self.assertEqual([item["id"] for item in options["plans"]], [task.id])
 
