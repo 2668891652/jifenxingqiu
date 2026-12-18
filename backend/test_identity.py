@@ -1,0 +1,93 @@
+"""模拟身份认证业务层测试。
+
+运行：
+    python test_identity.py
+"""
+
+import os
+import unittest
+from pathlib import Path
+
+TEST_DB = Path(__file__).with_name("test_identity.db")
+os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB.as_posix()}"
+os.environ["PBKDF2_ITERATIONS"] = "1000"
+
+from app.core.errors import BizError, ErrCode  # noqa: E402
+from app.db.session import Base, SessionLocal, engine  # noqa: E402
+from app.models import User  # noqa: E402
+from app.services.accounts import require_identity_verified, verify_identity  # noqa: E402
+
+
+class IdentityTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        Base.metadata.drop_all(bind=engine)
+        Base.metadata.create_all(bind=engine)
+        self.db = SessionLocal()
+        self.user = User(
+            email="13900000001@example.com",
+            password_hash="x",
+            nickname="测试用户",
+        )
+        self.db.add(self.user)
+        self.db.commit()
+
+    def tearDown(self) -> None:
+        self.db.close()
+        engine.dispose()
+        if TEST_DB.exists():
+            TEST_DB.unlink()
+
+    def test_verify_identity_saves_mock_name_and_masked_number(self):
+        full_number = "110101199001011234"
+        verify_identity(self.user, "张三", full_number)
+        self.db.commit()
+        self.db.refresh(self.user)
+
+        self.assertTrue(self.user.identity_verified)
+        self.assertEqual(self.user.identity_name, "张三")
+        self.assertEqual(self.user.identity_number_masked, "110***********1234")
+        self.assertIsNotNone(self.user.identity_verified_at)
+        self.assertNotIn(full_number, self.user.identity_number_masked)
+        self.assertFalse(hasattr(self.user, "identity_number"))
+
+    def test_verify_identity_accepts_lowercase_x(self):
+        verify_identity(self.user, "李四", "11010119900101123x")
+        self.db.commit()
+        self.db.refresh(self.user)
+        self.assertEqual(self.user.identity_number_masked, "110***********123X")
+
+    def test_verify_identity_rejects_invalid_input(self):
+        with self.assertRaises(BizError) as ctx:
+            verify_identity(self.user, "张", "110101199001011234")
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+
+        with self.assertRaises(BizError) as ctx:
+            verify_identity(self.user, "张三", "12345")
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+
+        self.assertFalse(self.user.identity_verified)
+        self.assertIsNone(self.user.identity_name)
+
+    def test_activity_identity_guard(self):
+        with self.assertRaises(BizError) as ctx:
+            require_identity_verified(self.user)
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.assertIn("身份认证", ctx.exception.message)
+
+        verify_identity(self.user, "张三", "110101199001011234")
+        self.db.commit()
+        require_identity_verified(self.user)
+
+    def test_already_verified_is_rejected(self):
+        verify_identity(self.user, "张三", "110101199001011234")
+        self.db.commit()
+        with self.assertRaises(BizError) as ctx:
+            verify_identity(self.user, "李四", "110101199001011235")
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.db.refresh(self.user)
+        self.assertEqual(self.user.identity_name, "张三")
+        self.assertEqual(self.user.identity_number_masked, "110***********1234")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

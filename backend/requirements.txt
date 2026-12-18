@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn>=0.30
+sqlalchemy>=2.0
+pydantic>=2.7
+
+# 可选：想换 MySQL 时安装，并把 DATABASE_URL 改成 mysql+pymysql://...
+# PyMySQL>=1.1

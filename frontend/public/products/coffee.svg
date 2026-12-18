@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="咖啡兑换券">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F9EBDD"/>
+      <stop offset="1" stop-color="#E8C3A2"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3E3D3"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="72" cy="226" r="58" fill="#F1D3BA" opacity="0.7"/>
+  <circle cx="332" cy="64" r="40" fill="#FFF7EF" opacity="0.75"/>
+  <ellipse cx="200" cy="236" rx="118" ry="24" fill="#C9956D" opacity="0.35"/>
+  <path d="M118 146h164v34c0 42-27 68-82 68s-82-26-82-68z" fill="url(#cup)"/>
+  <path d="M118 154h164" stroke="#E8D2BE" stroke-width="7"/>
+  <path d="M282 162c34-2 50 12 48 32-2 22-22 32-54 30" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  <ellipse cx="200" cy="146" rx="82" ry="20" fill="#F7EADF"/>
+  <ellipse cx="200" cy="146" rx="66" ry="13" fill="#6F4A34"/>
+  <ellipse cx="200" cy="144" rx="52" ry="8" fill="#8A5D42" opacity="0.8"/>
+  <path d="M164 116c-10-16 8-22 0-38" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M200 112c-10-18 8-24 0-42" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <path d="M236 116c-10-16 8-22 0-38" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+  <ellipse cx="106" cy="222" rx="13" ry="9" fill="#6F4A34" transform="rotate(-25 106 222)"/>
+  <path d="M106 214c4 4 4 12 0 16" fill="none" stroke="#D7B08D" stroke-width="3"/>
+  <ellipse cx="310" cy="236" rx="12" ry="8" fill="#6F4A34" transform="rotate(22 310 236)"/>
+  <circle cx="64" cy="78" r="5" fill="#FFFFFF" opacity="0.7"/>
+  <circle cx="344" cy="196" r="6" fill="#FFFFFF" opacity="0.6"/>
+</svg>

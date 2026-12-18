@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.deps/
+.tmp/
+.wheels/
+.npm-cache/
+backend/.env
+backend/*.db
+backend/test_*.db
+
+# Node
+node_modules/
+frontend/dist/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

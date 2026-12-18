@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="积分星球商品">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EEF1FF"/>
+      <stop offset="1" stop-color="#FFE6F0"/>
+    </linearGradient>
+    <linearGradient id="box" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8C7BFF"/>
+      <stop offset="1" stop-color="#5B47D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)"/>
+  <circle cx="70" cy="70" r="42" fill="#FFFFFF" opacity="0.55"/>
+  <circle cx="334" cy="232" r="54" fill="#FFC4DA" opacity="0.4"/>
+  <rect x="118" y="128" width="164" height="108" rx="16" fill="url(#box)"/>
+  <rect x="106" y="112" width="188" height="38" rx="14" fill="#A597FF"/>
+  <rect x="186" y="112" width="28" height="124" fill="#FFD166"/>
+  <path d="M200 112c-18-36-62-32-62-6 0 16 28 18 62 6z" fill="#FF9FB8"/>
+  <path d="M200 112c18-36 62-32 62-6 0 16-28 18-62 6z" fill="#FF9FB8"/>
+  <circle cx="200" cy="112" r="12" fill="#FFD166"/>
+  <path d="M62 196l5 11 12 2-9 8 2 12-10-6-11 6 2-12-9-8 12-2z" fill="#FFFFFF" opacity="0.8"/>
+</svg>
