@@ -67,3 +67,12 @@ def verify_identity(user: User, real_name: str, id_number: str) -> User:
     user.identity_verified = True
     user.identity_verified_at = utcnow()
     return user
+
+
+def revoke_identity(user: User) -> User:
+    """撤销实名认证：清空认证信息，用户可重新提交认证。"""
+    user.identity_verified = False
+    user.identity_name = None
+    user.identity_number_masked = None
+    user.identity_verified_at = None
+    return user

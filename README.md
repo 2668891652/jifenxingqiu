@@ -166,7 +166,7 @@ npm run preview
 普通用户看不到入口，直接访问后台路由会被前端拦截，后端管理接口会返回 403。
 
 - **概览**：用户、计划、商品、订单、邀请关系、团队长、已认证用户、待审核充值/提现等统计，团队长排行，一键结算到期收益
-- **用户**：按用户ID/邮箱/昵称搜索、分页加载更多、查看积分/直推人数/团队总人数、邀请码/邀请人/身份认证状态、点击“查看团队”查看成员明细（完整邮箱、积分、状态、等级、层级和上级）、修改用户等级、调整积分（会写 `admin_adjust` 流水）、启用/禁用（不能禁用管理员账号）
+- **用户**：按用户ID/邮箱/昵称搜索、分页加载更多、查看积分/直推人数/团队总人数、邀请码/邀请人/身份认证状态、点击“查看团队”查看成员明细（完整邮箱、积分、状态、等级、层级和上级）、修改用户等级、调整积分（会写 `admin_adjust` 流水）、启用/禁用（不能禁用管理员账号）、撤销实名认证（清空认证信息，用户需重新认证）
 - **充值提现**：审核用户提交的充值/提现申请，可按状态、类型、用户搜索，通过或拒绝（可填写拒绝原因）；页面顶部可设置充值提示文案，提现申请会显示用户备注
 - **计划**：新增、编辑、上架/下架（总份数不能小于已售份数），设置计划类型（体验计划 / 其他计划）和每份赠送星球碎片
 - **商品**：新增、编辑、上架/下架，上传/更换商品图片
@@ -255,7 +255,7 @@ npm run preview
 - **昵称**：修改后显示在首页、个人中心、邀请团队成员和后台用户列表
 - **登录密码**：输入原密码、邮箱验证码和新密码后修改；验证码会发送到当前邮箱
 - **支付密码**：6 位数字；首次设置直接保存，修改时需验证原支付密码
-- **身份认证（模拟）**：填写模拟姓名和 18 位模拟身份证号，提交后立即变为“已认证”；只保存模拟姓名和脱敏证件号，不保存完整号码
+- **身份认证**：填写姓名和 18 位身份证号，提交后立即变为“已认证”；只保存姓名和脱敏证件号，不保存完整号码；管理员可在后台撤销认证，撤销后用户需重新认证
 - **强制校验**：完成身份认证后才能认购计划、商城兑换、充值、提现、转赠；浏览内容、修改资料和邀请好友不受限制
 - 提现和转赠必须先设置支付密码，并在操作时验证支付密码；充值不需要
 - “我的”和首页头像、团队成员头像都会显示新头像
@@ -266,6 +266,7 @@ npm run preview
 - `PUT /auth/password`，body：`{"old_password": "...", "new_password": "..."}`
 - `PUT /auth/payment-password`，body：`{"new_password": "123456"}`；修改时加上 `"old_password"`
 - `POST /auth/identity`，body：`{"real_name": "张三", "id_number": "110101199001011234"}`：提交模拟身份认证；重复提交返回 4000
+- `POST /admin/users/{id}/identity/revoke`：管理员撤销指定用户的实名认证，清空姓名、脱敏证件号和认证时间
 
 头像以 base64 data URL 存在 `users.avatar`；支付密码只存哈希，接口只返回 `has_pay_password`，不会返回明文或哈希。
 身份认证是纯模拟：不接入公安/第三方核验，不采集照片；`users` 只保存 `identity_name`、脱敏后的 `identity_number_masked`、`identity_verified` 和认证时间，完整证件号不落库。
@@ -399,7 +400,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_wallet_ops.py` | 7 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足 | 7/7 通过 |
 | `cd backend; python test_wallet_reviews.py` | 5 个充值提现审核单测：充值申请审核（含凭证）、提现申请审核、拒绝不改变余额、审核中提现占用额度与审批余额校验、充值必须上传有效凭证 | 5/5 通过 |
 | `cd backend; python test_levels.py` | 4 个等级规则单测：新用户普通、仅体验计划为体验用户、其他计划升级 VIP、SVIP 不被自动规则修改 | 4/4 通过 |
-| `cd backend; python test_identity.py` | 5 个模拟身份认证单测：认证与脱敏保存、小写 X 处理、非法输入校验、活动前强制校验、重复认证拒绝 | 5/5 通过 |
+| `cd backend; python test_identity.py` | 6 个身份认证单测：认证与脱敏保存、小写 X 处理、非法输入校验、活动前强制校验、重复认证拒绝、撤销认证并重新认证 | 6/6 通过 |
 | `cd backend; python test_team_commission.py` | 4 个团队奖励单测：体验计划直推 50%、其他计划直推 10% + 上上级 5%、无上级不发、体验计划不给上上级、重复结算不重复发 | 4/4 通过 |
 | `cd backend; python test_svip_privilege.py` | 5 个 SVIP 特权单测：任意层级 SVIP 立即得 5%、多个 SVIP 各得 5%、体验计划不触发、非 SVIP/自己认购不发、认购失败不发 | 5/5 通过 |
 | `cd backend; python test_fragments.py` | 3 个星球碎片单测：认购按份赠碎片、配置为 0 不赠、认购失败不赠 | 3/3 通过 |
@@ -409,7 +410,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
 | `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、模拟身份认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 122/122 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 126/126 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
@@ -581,7 +582,7 @@ Authorization: Bearer <token>
 | 邀请 | `GET /invite/info` | 邀请码、直推/团队人数、团队奖励合计、团队成员明细 |
 | 内容 | `GET /content/home` `GET /content/contact` `GET /content/announcements` `GET /content/announcements/{id}` | 首页、联系我们图片、公告，公开 |
 | 管理 | `GET /admin/stats` `POST /admin/settle` | 统计（含邀请关系、团队长排行）、手动结算 |
-| | `GET /admin/users` `GET /admin/users/{id}/team` `PUT /admin/users/{id}/level` `PUT /admin/users/{id}/status` `POST /admin/users/{id}/points` | 用户列表（支持用户ID/邮箱/昵称搜索）、团队成员明细、设置等级、启用/禁用、调整积分 |
+| | `GET /admin/users` `GET /admin/users/{id}/team` `PUT /admin/users/{id}/level` `PUT /admin/users/{id}/status` `POST /admin/users/{id}/points` `POST /admin/users/{id}/identity/revoke` | 用户列表（支持用户ID/邮箱/昵称搜索）、团队成员明细、设置等级、启用/禁用、调整积分、撤销实名认证 |
 | | `GET /admin/wallet/requests` `POST /admin/wallet/requests/{id}/approve` `POST /admin/wallet/requests/{id}/reject` | 充值提现审核：列表（含提现备注）、通过、拒绝 |
 | | `GET /admin/recharge-prompt` `PUT /admin/recharge-prompt` | 获取/设置充值提示文案，body：`{"text": "..."}` |
 | | `GET /admin/tasks` `POST /admin/tasks` `PUT /admin/tasks/{id}` | 计划管理 |

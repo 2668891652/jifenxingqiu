@@ -15,7 +15,11 @@ os.environ["PBKDF2_ITERATIONS"] = "1000"
 from app.core.errors import BizError, ErrCode  # noqa: E402
 from app.db.session import Base, SessionLocal, engine  # noqa: E402
 from app.models import User  # noqa: E402
-from app.services.accounts import require_identity_verified, verify_identity  # noqa: E402
+from app.services.accounts import (  # noqa: E402
+    require_identity_verified,
+    revoke_identity,
+    verify_identity,
+)
 
 
 class IdentityTestCase(unittest.TestCase):
@@ -87,6 +91,28 @@ class IdentityTestCase(unittest.TestCase):
         self.db.refresh(self.user)
         self.assertEqual(self.user.identity_name, "张三")
         self.assertEqual(self.user.identity_number_masked, "110***********1234")
+
+    def test_revoke_identity_clears_fields_and_allows_reverify(self):
+        verify_identity(self.user, "张三", "110101199001011234")
+        self.db.commit()
+        revoke_identity(self.user)
+        self.db.commit()
+        self.db.refresh(self.user)
+        self.assertFalse(self.user.identity_verified)
+        self.assertIsNone(self.user.identity_name)
+        self.assertIsNone(self.user.identity_number_masked)
+        self.assertIsNone(self.user.identity_verified_at)
+
+        with self.assertRaises(BizError) as ctx:
+            require_identity_verified(self.user)
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+
+        verify_identity(self.user, "李四", "110101199001011235")
+        self.db.commit()
+        self.db.refresh(self.user)
+        self.assertTrue(self.user.identity_verified)
+        self.assertEqual(self.user.identity_name, "李四")
+        self.assertEqual(self.user.identity_number_masked, "110***********1235")
 
 
 if __name__ == "__main__":

@@ -104,6 +104,14 @@
             调整积分
           </button>
           <button
+            v-if="user.identity_verified"
+            class="btn btn-ghost btn-small revoke-button"
+            type="button"
+            @click="openRevoke(user)"
+          >
+            撤销认证
+          </button>
+          <button
             v-if="!user.is_admin"
             class="btn btn-plain btn-small"
             type="button"
@@ -165,6 +173,24 @@
     </AdminModal>
 
     <AdminModal
+      v-if="revokeTarget"
+      :title="`撤销实名认证 · ${revokeTarget.nickname}`"
+      @close="closeRevoke"
+    >
+      <p class="muted revoke-tip">
+        撤销后该用户会变为“未认证”，姓名和脱敏证件号会被清空；需要重新到“个人资料与安全”提交认证，才能继续认购、兑换、充值、提现和转赠。
+      </p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" :disabled="revoking" @click="closeRevoke">
+          取消
+        </button>
+        <button class="btn" type="button" :disabled="revoking" @click="submitRevoke">
+          {{ revoking ? '处理中...' : '确认撤销' }}
+        </button>
+      </div>
+    </AdminModal>
+
+    <AdminModal
       v-if="teamUser"
       :title="`团队成员 · ${teamUser.nickname}`"
       @close="closeTeam"
@@ -219,6 +245,7 @@ import {
   adjustAdminUserPoints,
   getAdminUsers,
   getAdminUserTeam,
+  revokeAdminUserIdentity,
   updateAdminUserLevel,
   updateAdminUserStatus
 } from '../../api'
@@ -243,6 +270,8 @@ const teamUser = ref(null)
 const teamData = ref(null)
 const teamLoading = ref(false)
 const levelWorkingId = ref(null)
+const revokeTarget = ref(null)
+const revoking = ref(false)
 
 async function load(reset = false) {
   if (loading.value) return
@@ -358,6 +387,31 @@ async function toggleStatus(user) {
     // 拦截器已提示
   } finally {
     workingId.value = null
+  }
+}
+
+function openRevoke(user) {
+  revokeTarget.value = user
+}
+
+function closeRevoke() {
+  if (revoking.value) return
+  revokeTarget.value = null
+}
+
+async function submitRevoke() {
+  if (revoking.value || !revokeTarget.value) return
+  const target = revokeTarget.value
+  revoking.value = true
+  try {
+    const updated = await revokeAdminUserIdentity(target.id)
+    Object.assign(target, updated)
+    showToast(`已撤销 ${target.nickname} 的实名认证`, 'success')
+    revokeTarget.value = null
+  } catch {
+    // 拦截器已提示
+  } finally {
+    revoking.value = false
   }
 }
 
@@ -511,6 +565,16 @@ onMounted(() => load(true))
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.revoke-button {
+  color: #c0392b;
+  border-color: rgba(192, 57, 43, 0.28);
+}
+
+.revoke-tip {
+  margin: 0;
+  line-height: 1.7;
 }
 
 .more-button {

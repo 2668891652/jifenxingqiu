@@ -35,6 +35,7 @@ from app.schemas import (
 )
 from app.services.pagination import paginate
 from app.services.points import change_points
+from app.services.accounts import revoke_identity
 from app.services.products import normalize_product_cover
 from app.services.invites import get_team_counts, get_team_members
 from app.services.serializers import (
@@ -250,6 +251,21 @@ def update_user_level(
     if user is None:
         raise BizError(ErrCode.NOT_FOUND, "用户不存在")
     user.level = body.level
+    db.commit()
+    db.refresh(user)
+    return ok(admin_user_dict(user))
+
+
+@router.post("/users/{user_id}/identity/revoke", summary="撤销用户实名认证")
+def revoke_user_identity(
+    user_id: int,
+    admin: User = Depends(get_admin_user),
+    db: Session = Depends(get_db),
+):
+    user = db.get(User, user_id)
+    if user is None:
+        raise BizError(ErrCode.NOT_FOUND, "用户不存在")
+    revoke_identity(user)
     db.commit()
     db.refresh(user)
     return ok(admin_user_dict(user))

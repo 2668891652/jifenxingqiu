@@ -1235,6 +1235,50 @@ def main() -> int:
     )
     check("不能禁用管理员账号", res["code"] == 4000, str(res))
 
+    status, res = call(
+        "POST",
+        f"/admin/users/{user_id}/identity/revoke",
+        admin_token,
+    )
+    check(
+        "管理员撤销用户实名认证",
+        res["code"] == 0
+        and res["data"]["identity_verified"] is False
+        and res["data"]["identity_name"] is None
+        and res["data"]["identity_number_masked"] is None
+        and res["data"]["identity_verified_at"] is None,
+        str(res)[:200],
+    )
+    status, res = call("GET", "/auth/me", token)
+    check(
+        "撤销后用户变为未认证",
+        res["code"] == 0
+        and res["data"]["identity_verified"] is False
+        and not res["data"].get("identity_name"),
+        str(res)[:200],
+    )
+    status, res = call(
+        "POST", "/wallet/transfer", token, {"amount": 1, "uid": "100001"}
+    )
+    check(
+        "撤销后需重新认证",
+        res["code"] == 4000 and "身份认证" in (res.get("message") or ""),
+        str(res),
+    )
+    status, res = call(
+        "POST",
+        "/auth/identity",
+        token,
+        {"real_name": "冒烟用户", "id_number": full_id_number},
+    )
+    check(
+        "撤销后可以重新认证",
+        res["code"] == 0
+        and res["data"]["identity_verified"] is True
+        and res["data"]["identity_name"] == "冒烟用户",
+        str(res)[:200],
+    )
+
     task_payload = {
         "title": "后台测试计划",
         "subtitle": "由管理员创建",
