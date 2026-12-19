@@ -194,6 +194,7 @@ npm run preview
 - 升级时会按现有订单重算一次用户等级；种子数据中管理员为 SVIP、小星因有订单为 VIP，其余用户为普通用户。
 - 等级只用于身份展示，不影响权限、积分收益或邀请关系。
 - “我的”页面个人资料、管理后台用户列表、团队成员明细都会显示用户等级。
+- **管理员认购不受份数限制**：管理员账号认购计划时不受最少份数、每人限购和剩余份数限制，只要积分足够即可认购；普通用户仍按份数限制校验。
 
 ### 1.9 充值提现审核与转赠
 
@@ -394,7 +395,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 
 | 命令 | 覆盖内容 | 结果 |
 | --- | --- | --- |
-| `cd backend; python test_settlement.py` | 10 个业务单测：账本、下单、购买后每24小时产出、收益拆分（支持两位小数、不返还本金）、失败回滚、结算幂等、部分结算、商城、历史本金取消 | 10/10 通过 |
+| `cd backend; python test_settlement.py` | 11 个业务单测：账本、下单、购买后每24小时产出、收益拆分（支持两位小数、不返还本金）、失败回滚、结算幂等、部分结算、商城、历史本金取消、管理员认购不受份数限制 | 11/11 通过 |
 | `cd backend; python test_addresses.py` | 6 个地址单测：默认地址、切换默认、删除提升、归属校验、空值校验 | 6/6 通过 |
 | `cd backend; python test_invites.py` | 5 个邀请单测：邀请码唯一、初始状态、邀请记录（不发放奖励）、被邀请人视角、团队多层级人数与成员明细 | 5/5 通过 |
 | `cd backend; python test_wallet_ops.py` | 7 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足 | 7/7 通过 |
@@ -410,7 +411,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
 | `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 126/126 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 130/130 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
@@ -448,7 +449,7 @@ db.add(tx)
 
 `backend/app/services/orders.py::create_order()` 在一次事务里完成：
 
-1. 校验计划状态、剩余份额、限购、积分；
+1. 校验计划状态、剩余份额、限购、积分（管理员账号跳过份数限制）；
 2. 扣积分并写账本；
 3. 创建订单；
 4. 生成每 24 小时收益计划（认购积分到期不返还）；
@@ -572,7 +573,7 @@ Authorization: Bearer <token>
 | | `POST /wallet/transfer` | 模拟转赠，body：`{"uid": "672215", "amount": 50, "remark": "备注", "pay_password": "123456"}`，也可用 `{"email": "..."}` |
 | 星球碎片 | `GET /fragments/gift-options` `POST /fragments/gift` | 查询可赠送的直推下级/体验计划、用碎片给直推下级赠送体验计划 |
 | 计划 | `GET /tasks` `GET /tasks/tags` `GET /tasks/{id}` | 列表、标签、详情 |
-| | `POST /tasks/{id}/subscribe` | 认购，body：`{"units": 1}` |
+| | `POST /tasks/{id}/subscribe` | 认购，body：`{"units": 1}`；管理员账号不受最少份数、每人限购和剩余份数限制 |
 | 订单 | `GET /orders` `GET /orders/{id}` | 列表、详情（含收益明细） |
 | 商城 | `GET /mall/products` `GET /mall/products/{id}` | 商品 |
 | | `POST /mall/products/{id}/exchange` | 兑换，body：`{"qty": 1}` |

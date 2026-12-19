@@ -23,6 +23,10 @@
         <div><span>每份赠碎片</span><strong>{{ task.fragment_reward || 0 }}</strong></div>
       </div>
 
+      <p v-if="isAdmin" class="hint muted admin-rule">
+        管理员账号不受每人限购、最少份数和剩余份数限制，只要积分足够即可认购。
+      </p>
+
       <div class="card">
         <h3>计划说明</h3>
         <p class="muted pre-wrap">{{ task.description }}</p>
@@ -36,7 +40,7 @@
         <div class="row-between calc-row">
           <span>认购份数</span>
           <div class="stepper">
-            <button type="button" :disabled="units <= task.min_units" @click="step(-1)">−</button>
+            <button type="button" :disabled="units <= minUnits" @click="step(-1)">−</button>
             <strong>{{ units }}</strong>
             <button type="button" :disabled="units >= maxUnits" @click="step(1)">＋</button>
           </div>
@@ -67,6 +71,7 @@
         <button class="btn" type="button" :disabled="!canSubmit || submitting" @click="subscribe">
           {{
             task.sold_out
+              && !isAdmin
               ? '已售罄'
               : submitting
                 ? '认购中...'
@@ -101,9 +106,17 @@ const units = ref(1)
 const loading = ref(true)
 const submitting = ref(false)
 const identityVerified = computed(() => Boolean(userStore.user?.identity_verified))
+const isAdmin = computed(() => Boolean(userStore.user?.is_admin))
+const minUnits = computed(() =>
+  isAdmin.value ? 1 : Number(task.value?.min_units || 1)
+)
 
 const maxUnits = computed(() => {
   if (!task.value) return 0
+  if (isAdmin.value) {
+    const unitPoints = Number(task.value.unit_points || 0)
+    return unitPoints > 0 ? Math.max(0, Math.floor(walletPoints.value / unitPoints)) : 0
+  }
   const limitLeft = task.value.per_user_limit - (task.value.my_units || 0)
   return Math.max(0, Math.min(task.value.remaining_units, limitLeft))
 })
@@ -121,6 +134,13 @@ const expectedFragments = computed(
 
 const canSubmit = computed(() => {
   if (!task.value) return false
+  if (isAdmin.value) {
+    return (
+      units.value >= 1 &&
+      units.value <= maxUnits.value &&
+      walletPoints.value >= cost.value
+    )
+  }
   return (
     !task.value.sold_out &&
     units.value >= task.value.min_units &&
@@ -138,7 +158,7 @@ async function load() {
     ])
     task.value = taskData
     walletPoints.value = walletData.points
-    units.value = taskData.min_units
+    units.value = isAdmin.value ? 1 : taskData.min_units
   } catch {
     task.value = null
   } finally {
@@ -149,7 +169,7 @@ async function load() {
 function step(delta) {
   if (!task.value) return
   const next = units.value + delta
-  if (next < task.value.min_units || next > maxUnits.value) return
+  if (next < minUnits.value || next > maxUnits.value) return
   units.value = next
 }
 
@@ -266,6 +286,13 @@ onMounted(load)
 .hint {
   margin: 14px 0 0;
   line-height: 1.7;
+}
+
+.admin-rule {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--primary-soft);
 }
 
 .bottom-action {

@@ -364,6 +364,55 @@ def main() -> int:
     status, res = call("POST", f"/tasks/{sold_out['id']}/subscribe", token, {"units": 1})
     check("售罄任务被拒（4004）", res["code"] == 4004, str(res))
 
+    admin_me = call("GET", "/auth/me", bootstrap_admin_token)[1]["data"]
+    admin_id = admin_me["id"]
+    status, res = call(
+        "POST",
+        "/auth/identity",
+        bootstrap_admin_token,
+        {"real_name": "管理员", "id_number": "110101199001011234"},
+    )
+    check(
+        "管理员完成身份认证",
+        res["code"] == 0 and res["data"]["identity_verified"] is True,
+        str(res)[:200],
+    )
+    admin_before = call("GET", "/wallet", bootstrap_admin_token)[1]["data"]["points"]
+    status, res = call(
+        "POST",
+        f"/admin/users/{admin_id}/points",
+        bootstrap_admin_token,
+        {"amount": 2000, "remark": "管理员测试积分"},
+    )
+    check(
+        "管理员补充测试积分",
+        res["code"] == 0 and res["data"]["points"] == admin_before + 2000,
+        str(res)[:200],
+    )
+    status, res = call(
+        "POST",
+        f"/tasks/{sold_out['id']}/subscribe",
+        bootstrap_admin_token,
+        {"units": 2},
+    )
+    check(
+        "管理员认购已售罄计划不受限制",
+        res["code"] == 0 and res["data"].get("units") == 2,
+        str(res)[:200],
+    )
+    min_task = next(t for t in tasks if t["min_units"] >= 2)
+    status, res = call(
+        "POST",
+        f"/tasks/{min_task['id']}/subscribe",
+        bootstrap_admin_token,
+        {"units": 1},
+    )
+    check(
+        "管理员认购不受最少份数限制",
+        res["code"] == 0 and res["data"].get("units") == 1,
+        str(res)[:200],
+    )
+
     status, res = call("GET", "/orders?page=1&size=10", token)
     check("GET /orders", res["code"] == 0 and res["data"]["total"] >= 1)
     status, res = call("GET", f"/orders/{order_id}", token)

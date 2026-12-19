@@ -79,20 +79,24 @@ def _create_order(
         raise BizError(ErrCode.TASK_OFFLINE, "任务已下架")
     if task.cycle_days <= 0:
         raise BizError(ErrCode.INVALID_UNITS, "任务周期配置错误")
-    if units < task.min_units:
-        raise BizError(ErrCode.INVALID_UNITS, f"最少认购 {task.min_units} 份")
-    remaining = task.total_units - task.sold_units
-    if units > remaining:
-        raise BizError(ErrCode.TASK_SOLD_OUT, "任务剩余份额不足")
+    if units < 1:
+        raise BizError(ErrCode.INVALID_UNITS, "认购份数至少为 1")
+    # 管理员不受最少份数、每人限购和剩余份数限制，方便后台测试。
+    if not user.is_admin:
+        if units < task.min_units:
+            raise BizError(ErrCode.INVALID_UNITS, f"最少认购 {task.min_units} 份")
+        remaining = task.total_units - task.sold_units
+        if units > remaining:
+            raise BizError(ErrCode.TASK_SOLD_OUT, "任务剩余份额不足")
 
-    bought = db.scalar(
-        select(func.coalesce(func.sum(Order.units), 0)).where(
-            Order.user_id == user.id, Order.task_id == task.id
+        bought = db.scalar(
+            select(func.coalesce(func.sum(Order.units), 0)).where(
+                Order.user_id == user.id, Order.task_id == task.id
+            )
         )
-    )
-    bought = int(bought or 0)
-    if bought + units > task.per_user_limit:
-        raise BizError(ErrCode.LIMIT_EXCEEDED, f"每人最多认购 {task.per_user_limit} 份")
+        bought = int(bought or 0)
+        if bought + units > task.per_user_limit:
+            raise BizError(ErrCode.LIMIT_EXCEEDED, f"每人最多认购 {task.per_user_limit} 份")
 
     amount = task.unit_points * units
     if charge_points and user.points < amount:

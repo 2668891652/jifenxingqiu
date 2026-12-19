@@ -368,5 +368,32 @@ class ServiceTestCase(unittest.TestCase):
         self.db.rollback()
         self.assertEqual(self._reload(user).points, 50)
 
+
+    def test_admin_ignores_share_limits(self):
+        admin = self._make_user(points=1000)
+        admin.is_admin = True
+        user = self._make_user(points=1000)
+        task = self._make_task(total_units=2, min_units=2, per_user_limit=2)
+        task.sold_units = 2
+        self.db.commit()
+
+        with self.assertRaises(BizError) as ctx:
+            create_order(self.db, user, task, 2)
+        self.assertEqual(ctx.exception.code, ErrCode.TASK_SOLD_OUT)
+        self.db.rollback()
+
+        # 管理员可以买少于最少份数、超过剩余份数和每人限购的数量。
+        first = create_order(self.db, admin, task, 1)
+        self.db.commit()
+        self.assertEqual(first.units, 1)
+        self.assertEqual(self._reload(task).sold_units, 3)
+
+        second = create_order(self.db, admin, task, 2)
+        self.db.commit()
+        self.assertEqual(second.units, 2)
+        self.assertEqual(self._reload(task).sold_units, 5)
+        self.assertEqual(self._reload(admin).points, 700)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

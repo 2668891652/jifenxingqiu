@@ -67,11 +67,15 @@ def get_task(
         or 0
     )
     remaining = task.total_units - task.sold_units
-    can_subscribe = (
-        remaining >= task.min_units
-        and my_units + task.min_units <= task.per_user_limit
-        and current_user.points >= task.unit_points * task.min_units
-    )
+    if current_user.is_admin:
+        # 管理员不受份数限制，只需积分足够认购 1 份。
+        can_subscribe = current_user.points >= task.unit_points
+    else:
+        can_subscribe = (
+            remaining >= task.min_units
+            and my_units + task.min_units <= task.per_user_limit
+            and current_user.points >= task.unit_points * task.min_units
+        )
     return ok(
         task_dict(task, my_units=my_units, can_subscribe=can_subscribe)
     )
