@@ -58,6 +58,10 @@ class Settings:
         self.register_gift_points: int = _get_int("REGISTER_GIFT_POINTS", 0)
         self.register_gift_fragments: int = _get_int("REGISTER_GIFT_FRAGMENTS", 2)
         self.pbkdf2_iterations: int = _get_int("PBKDF2_ITERATIONS", 120_000)
+        # 后台自动结算到期收益的间隔（秒）；设为 0 可关闭自动结算
+        self.auto_settle_interval_seconds: int = _get_int(
+            "AUTO_SETTLE_INTERVAL_SECONDS", 30
+        )
 
         # Gmail SMTP：用于发送注册 / 登录 / 改密码邮箱验证码
         self.smtp_host: str = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()

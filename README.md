@@ -409,6 +409,7 @@ EMAIL_CODE_RESEND_SECONDS=60
 | 命令 | 覆盖内容 | 结果 |
 | --- | --- | --- |
 | `cd backend; python test_settlement.py` | 11 个业务单测：账本、下单、购买后每24小时产出、收益拆分（支持两位小数、不返还本金）、失败回滚、结算幂等、部分结算、商城、历史本金取消、管理员认购不受份数限制 | 11/11 通过 |
+| `cd backend; python test_auto_settle.py` | 3 个自动结算单测：到期收益自动入账且幂等、禁用用户不被自动结算、后台循环自动结算到期收益 | 3/3 通过 |
 | `cd backend; python test_addresses.py` | 6 个地址单测：默认地址、切换默认、删除提升、归属校验、空值校验 | 6/6 通过 |
 | `cd backend; python test_invites.py` | 5 个邀请单测：邀请码唯一、初始状态、邀请记录（不发放奖励）、被邀请人视角、团队多层级人数与成员明细 | 5/5 通过 |
 | `cd backend; python test_wallet_ops.py` | 8 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足、提现/转赠最低 1 个积分 | 8/8 通过 |
@@ -498,7 +499,7 @@ sum(每期收益) == 总收益
 代码在 `backend/app/services/orders.py::build_reward_plan()`，测试见
 `test_reward_plan_sum_is_exact_when_not_divisible`。
 
-### ④ “读时结算”代替定时任务
+### ④ 读时结算 + 后台自动结算
 
 `backend/app/services/settle.py::settle_due_rewards()`：
 
@@ -507,8 +508,12 @@ sum(每期收益) == 总收益
 - 全部入账且订单到期后，把订单从 `running` 改为 `settled`；
 - 重复调用不会重复入账（幂等）。
 
-`/wallet`、`/wallet/transactions`、`/orders`、`/orders/{id}`、`/admin/settle` 都会先触发它。
-真实项目请换成 Celery/RQ/Arq 等定时任务，并在数据库里用唯一约束/幂等键防重复。
+触发方式：
+
+- **后台自动结算**：应用启动后由 lifespan 启动异步循环，默认每 **30 秒** 调用一次 `settle_due_once()`，把所有已到期的收益自动入账，并同步发放团队奖励/SVIP 奖励；可通过环境变量 `AUTO_SETTLE_INTERVAL_SECONDS` 调整间隔，设为 `0` 可关闭自动结算
+- **读时结算**：`/wallet`、`/wallet/transactions`、`/orders`、`/orders/{id}`、`/admin/settle` 仍会先触发一次结算，保证用户打开页面或管理员手动点结算时立即入账
+
+自动结算循环运行在进程内，单进程部署即可；如果以后改为多 worker 或迁移到 PostgreSQL，建议换成 Celery/RQ/Arq 等独立定时任务，并在数据库里用唯一约束/幂等键防重复。
 
 ### ⑤ 统一响应信封
 
@@ -597,7 +602,7 @@ Authorization: Bearer <token>
 | | `PUT /addresses/{id}` `DELETE /addresses/{id}` `POST /addresses/{id}/default` | 修改、删除、设为默认 |
 | 邀请 | `GET /invite/info` | 邀请码、直推/团队人数、团队奖励合计、团队成员明细 |
 | 内容 | `GET /content/home` `GET /content/contact` `GET /content/announcements` `GET /content/announcements/popup` `GET /content/announcements/{id}` | 首页、联系我们图片、公告、进入应用弹窗公告（含正文），公开 |
-| 管理 | `GET /admin/stats` `POST /admin/settle` | 统计（含邀请关系、团队长排行）、手动结算 |
+| 管理 | `GET /admin/stats` `POST /admin/settle` | 统计（含邀请关系、团队长排行）、手动结算到期收益（后台也会自动结算） |
 | | `GET /admin/users` `GET /admin/users/{id}/team` `PUT /admin/users/{id}/level` `PUT /admin/users/{id}/status` `POST /admin/users/{id}/points` `POST /admin/users/{id}/identity/revoke` | 用户列表（支持用户ID/邮箱/昵称搜索）、团队成员明细、设置等级、启用/禁用（禁用返回 `stopped_orders` 并停止运行中计划）、调整积分、撤销实名认证 |
 | | `GET /admin/wallet/requests` `POST /admin/wallet/requests/{id}/approve` `POST /admin/wallet/requests/{id}/reject` | 充值提现审核：列表（含提现备注）、通过、拒绝 |
 | | `GET /admin/recharge-prompt` `PUT /admin/recharge-prompt` | 获取/设置充值提示文案，body：`{"text": "..."}` |
@@ -701,7 +706,7 @@ points-platform/
 5. 换成 `AsyncSession`（asyncpg），对比同步会话的事务写法；
 6. 用 PostgreSQL + `SELECT ... FOR UPDATE` 处理并发抢购/并发兑换；
 7. 给下单/兑换加幂等键，避免网络重试造成重复操作；
-8. 用 Celery/Arq 替换“读时结算”，并实现真正按日发放；
+8. 把进程内自动结算拆到 Celery/Arq 等独立定时任务，并实现真正按日发放；
 9. 增加管理后台（Vue 3 + Element Plus/Naive UI）：发计划、调库存、查账本；
 10. 加刷新令牌、登录限流、权限角色、操作审计；
 11. 把 SQLite 换成 PostgreSQL，把前端构建产物交给 Nginx，练习部署；
@@ -717,7 +722,7 @@ points-platform/
 - 使用 SQLite，未做生产级并发压测；高并发请换 PostgreSQL 并使用行锁。
 - 只有单进程内存态 JWT，没有刷新令牌、吊销和 2FA；
 - 没有通用限流、风控、审计日志（仅对邮箱验证码做了 60 秒发送冷却和一次性使用）；
-- 结算依赖“读时触发”，没有真正定时任务；
+- 已内置进程内自动结算循环（默认 30 秒），但仍依赖单进程部署；多 worker 部署时应改用独立定时任务；
 - 钱包/订单时间以 UTC 存储、前端按本地时区显示；生产环境建议统一时区策略；
 - 收货地址只是地址簿练习，不接入真实物流或商城发货；
 - 邀请码不发放注册奖励；团队产出奖励最多两级、比例固定（体验计划直推 50%；其他计划直推 10%、上上级 5%），按当期收益四舍五入到两位小数；SVIP 特权为任意层级下级认购非体验计划金额的 5% 即时奖励，体验计划不触发，多个 SVIP 祖先可叠加；没有追回机制，生产环境需谨慎评估这类激励并防止一人多号刷团队关系；

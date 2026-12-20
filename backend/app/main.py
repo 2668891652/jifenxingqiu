@@ -5,7 +5,8 @@
 文档：http://127.0.0.1:8000/docs
 """
 
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,12 +19,24 @@ from app.core.config import settings
 from app.core.errors import BizError
 from app.core.responses import envelope, ok
 from app.db.session import init_db
+from app.services.auto_settle import auto_settle_loop
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
-    yield
+    auto_task = None
+    if settings.auto_settle_interval_seconds > 0:
+        auto_task = asyncio.create_task(
+            auto_settle_loop(settings.auto_settle_interval_seconds)
+        )
+    try:
+        yield
+    finally:
+        if auto_task is not None:
+            auto_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await auto_task
 
 
 app = FastAPI(
