@@ -40,7 +40,7 @@
         <p v-if="order.status === 'cancelled'" class="muted hint revoked-hint">
           该订单已撤销，未到期收益不再入账。
           <template v-if="order.payment_mode === 'fragments'">
-            接收方未完成身份认证，赠送的 {{ order.fragments_cost || 1 }} 个星球碎片已退回上级。
+            赠送的 {{ order.fragments_cost || 1 }} 个星球碎片已退回上级。
           </template>
         </p>
         <p v-else-if="order.payment_mode === 'fragments'" class="muted hint gift-hint">

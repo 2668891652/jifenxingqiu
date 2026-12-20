@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import BizError, ErrCode
 from app.core.points_math import round_points
 from app.db.session import utcnow
-from app.models import Order, OrderReward, Task, User
+from app.models import InviteCode, Order, OrderReward, Task, User
 from app.services.levels import sync_user_level
 from app.services.points import change_points
 from app.services.team_rewards import credit_svip_participation_reward
@@ -183,3 +183,63 @@ def create_gifted_order(
         payment_mode="fragments",
         fragments_cost=fragments_cost,
     )
+
+
+def stop_user_products(db: Session, user: User) -> list[dict]:
+    """禁用账号时停止其运行中的计划：取消未到期收益、释放份数。
+
+    - 积分购买的订单不退还积分（按“到期不返还本金”规则），只停止后续产出
+    - 碎片赠送的体验计划会按 fragments_cost 把碎片退回上级
+    - 已经入账的收益不追回
+    """
+    orders = db.scalars(
+        select(Order)
+        .where(Order.user_id == user.id, Order.status == "running")
+        .order_by(Order.id)
+    ).all()
+    results: list[dict] = []
+    for order in orders:
+        pending_rewards = [r for r in order.rewards if r.status == "pending"]
+        credited_rewards = [r for r in order.rewards if r.status == "credited"]
+        task = db.get(Task, order.task_id)
+        refund = 0
+        giver = None
+        if (order.payment_mode or "points") == "fragments":
+            cost = int(order.fragments_cost or 0)
+            if cost > 0:
+                link = db.scalar(
+                    select(InviteCode).where(InviteCode.user_id == user.id)
+                )
+                giver = (
+                    db.get(User, link.invited_by)
+                    if link is not None and link.invited_by is not None
+                    else None
+                )
+                if giver is not None:
+                    refund = cost
+                    giver.fragments = int(giver.fragments or 0) + refund
+        for reward in pending_rewards:
+            reward.status = "cancelled"
+        order.status = "cancelled"
+        if task is not None:
+            task.sold_units = max(
+                0, int(task.sold_units or 0) - int(order.units or 0)
+            )
+        results.append(
+            {
+                "order_id": order.id,
+                "order_no": order.order_no,
+                "task_id": order.task_id,
+                "units": int(order.units or 0),
+                "payment_mode": order.payment_mode or "points",
+                "refund_fragments": refund,
+                "giver_id": giver.id if giver is not None else None,
+                "cancelled_pending_rewards": len(pending_rewards),
+                "kept_credited_rewards": len(credited_rewards),
+            }
+        )
+        db.flush()
+    if orders:
+        sync_user_level(db, user)
+        db.flush()
+    return results

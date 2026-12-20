@@ -49,6 +49,7 @@ from app.services.settle import settle_due_rewards
 from app.services.email_codes import send_test_email
 from app.services.email_settings import email_settings_dict, save_email_config
 from app.services.fragments import revoke_unverified_gift_orders
+from app.services.orders import stop_user_products
 from app.services.site_settings import get_contact_image, set_contact_image
 from app.services.site_settings import (
     get_recharge_prompt_setting,
@@ -236,9 +237,15 @@ def update_user_status(
     if user.is_admin and body.status == 0:
         raise BizError(ErrCode.PARAM_ERROR, "不能禁用管理员账号")
     user.status = body.status
+    db.flush()
+    stopped_orders = []
+    if body.status == 0:
+        stopped_orders = stop_user_products(db, user)
     db.commit()
     db.refresh(user)
-    return ok(admin_user_dict(user))
+    data = admin_user_dict(user)
+    data["stopped_orders"] = len(stopped_orders)
+    return ok(data)
 
 
 @router.put("/users/{user_id}/level", summary="设置用户等级")

@@ -116,7 +116,7 @@
             class="btn btn-plain btn-small"
             type="button"
             :disabled="workingId === user.id"
-            @click="toggleStatus(user)"
+            @click="user.status === 1 ? openDisable(user) : toggleStatus(user)"
           >
             {{ workingId === user.id ? '处理中...' : user.status === 1 ? '禁用' : '启用' }}
           </button>
@@ -170,6 +170,24 @@
           </button>
         </div>
       </form>
+    </AdminModal>
+
+    <AdminModal
+      v-if="disableTarget"
+      :title="`禁用用户 · ${disableTarget.nickname}`"
+      @close="closeDisable"
+    >
+      <p class="muted revoke-tip">
+        禁用后该用户将无法登录；其运行中的计划会立即停止产出，未到期的收益会被取消且不会恢复（已入账收益不追回）。碎片赠送的体验计划会把碎片退回上级。之后重新启用账号也不会恢复已停止的计划，需要用户重新认购。
+      </p>
+      <div class="form-actions">
+        <button class="btn btn-ghost" type="button" :disabled="workingId === disableTarget.id" @click="closeDisable">
+          取消
+        </button>
+        <button class="btn" type="button" :disabled="workingId === disableTarget.id" @click="submitDisable">
+          {{ workingId === disableTarget.id ? '处理中...' : '确认禁用' }}
+        </button>
+      </div>
     </AdminModal>
 
     <AdminModal
@@ -272,6 +290,7 @@ const teamLoading = ref(false)
 const levelWorkingId = ref(null)
 const revokeTarget = ref(null)
 const revoking = ref(false)
+const disableTarget = ref(null)
 
 async function load(reset = false) {
   if (loading.value) return
@@ -379,10 +398,39 @@ async function toggleStatus(user) {
   if (workingId.value) return
   workingId.value = user.id
   try {
-    const nextStatus = user.status === 1 ? 0 : 1
-    const updated = await updateAdminUserStatus(user.id, { status: nextStatus })
+    const updated = await updateAdminUserStatus(user.id, { status: 1 })
     user.status = updated.status
-    showToast(nextStatus === 1 ? '用户已启用' : '用户已禁用', 'success')
+    showToast('用户已启用', 'success')
+  } catch {
+    // 拦截器已提示
+  } finally {
+    workingId.value = null
+  }
+}
+
+function openDisable(user) {
+  if (workingId.value) return
+  disableTarget.value = user
+}
+
+function closeDisable() {
+  if (workingId.value) return
+  disableTarget.value = null
+}
+
+async function submitDisable() {
+  if (workingId.value || !disableTarget.value) return
+  const target = disableTarget.value
+  workingId.value = target.id
+  try {
+    const updated = await updateAdminUserStatus(target.id, { status: 0 })
+    target.status = updated.status
+    const stopped = Number(updated.stopped_orders || 0)
+    showToast(
+      stopped > 0 ? `用户已禁用，并停止 ${stopped} 个运行中的计划` : '用户已禁用',
+      'success'
+    )
+    disableTarget.value = null
   } catch {
     // 拦截器已提示
   } finally {

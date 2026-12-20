@@ -1300,6 +1300,13 @@ def main() -> int:
         call("GET", "/wallet", token)[1]["data"]["points"] == before_points + 50,
     )
 
+    status, res = call("GET", "/orders?page=1&size=50&status=running", token)
+    running_before = res["data"]["total"] if res["code"] == 0 else 0
+    check(
+        "管理员禁用前存在运行中的计划",
+        res["code"] == 0 and running_before > 0,
+        str(res)[:160],
+    )
     status, res = call(
         "PUT",
         f"/admin/users/{user_id}/status",
@@ -1308,7 +1315,9 @@ def main() -> int:
     )
     check(
         "禁用普通用户",
-        res["code"] == 0 and res["data"]["status"] == 0,
+        res["code"] == 0
+        and res["data"]["status"] == 0
+        and res["data"].get("stopped_orders") == running_before,
         str(res)[:200],
     )
     status, res = call("GET", "/auth/me", token)
@@ -1325,6 +1334,21 @@ def main() -> int:
         str(res)[:200],
     )
     check("重新启用后可访问", call("GET", "/auth/me", token)[0] == 200)
+    status, res = call("GET", "/orders?page=1&size=50&status=cancelled", token)
+    cancelled_orders = res["data"]["list"] if res["code"] == 0 else []
+    status_run, run_res = call(
+        "GET", "/orders?page=1&size=50&status=running", token
+    )
+    check(
+        "禁用后运行中计划停止产出",
+        status_run == 200
+        and run_res["code"] == 0
+        and run_res["data"]["total"] == 0
+        and res["code"] == 0
+        and len(cancelled_orders) >= running_before
+        and all(order["status"] == "cancelled" for order in cancelled_orders),
+        str(run_res)[:200],
+    )
 
     status, res = call(
         "PUT",

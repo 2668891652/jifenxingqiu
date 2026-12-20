@@ -102,7 +102,12 @@ def credit_team_commission(
     txs = []
     seen: set[int] = set()
     for target, rate, label in _commission_targets(order, direct, second):
-        if target is None or target.id == owner.id or target.id in seen:
+        if (
+            target is None
+            or target.status != 1
+            or target.id == owner.id
+            or target.id in seen
+        ):
             continue
         seen.add(target.id)
         amount = round_points(reward_amount * rate)
@@ -172,6 +177,8 @@ def credit_svip_participation_reward(
     txs = []
     for svip in ancestors:
         if svip.id == buyer.id:
+            continue
+        if svip.status != 1:
             continue
         remark = f"SVIP特权奖励 5%：{buyer.nickname} 认购 {task_title}"
         tx = change_points(

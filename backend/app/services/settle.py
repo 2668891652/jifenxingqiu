@@ -29,10 +29,12 @@ def settle_due_rewards(
     stmt = (
         select(OrderReward)
         .join(Order, OrderReward.order_id == Order.id)
+        .join(User, Order.user_id == User.id)
         .where(
             OrderReward.status == "pending",
             OrderReward.due_at <= now,
             Order.status == "running",
+            User.status == 1,
         )
     )
     if user is not None:
