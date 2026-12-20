@@ -103,9 +103,9 @@
             class="input"
             maxlength="18"
             autocomplete="off"
-            placeholder="18 位身份证号，例如 110101199001011234"
+            placeholder="18 位身份证号，例如 110101199001011237"
           />
-          <span class="field-help">提交后立即显示“已认证”。</span>
+          <span class="field-help">请填写正确的姓名和 18 位身份证号（含出生日期与校验位）；提交后立即显示“已认证”。</span>
         </div>
         <button class="btn" type="submit" :disabled="identitySaving">
           {{ identitySaving ? '认证中...' : '提交认证' }}
@@ -261,6 +261,7 @@ import NavBar from '../components/NavBar.vue'
 import { useEmailCode } from '../composables/useEmailCode'
 import { useUserStore } from '../stores/user'
 import { formatDate, maskEmail } from '../utils/format'
+import { validateIdentityInfo } from '../utils/identity'
 import { levelClass, levelLabel } from '../utils/levels'
 import { showToast } from '../utils/toast'
 
@@ -303,19 +304,17 @@ const identitySaving = ref(false)
 
 async function submitIdentity() {
   if (identitySaving.value) return
-  const name = identityForm.real_name.trim()
-  const number = identityForm.id_number.trim().toUpperCase()
-  if (name.length < 2) {
-    showToast('请输入至少 2 个字符的姓名', 'error')
-    return
-  }
-  if (!/^[1-9]\d{16}[\dX]$/.test(number)) {
-    showToast('请输入 18 位身份证号（最后一位可为 X）', 'error')
+  const check = validateIdentityInfo(identityForm.real_name, identityForm.id_number)
+  if (!check.ok) {
+    showToast(check.message, 'error')
     return
   }
   identitySaving.value = true
   try {
-    const updated = await verifyIdentity({ real_name: name, id_number: number })
+    const updated = await verifyIdentity({
+      real_name: check.name,
+      id_number: check.number
+    })
     userStore.user = updated
     showToast('身份认证完成', 'success')
   } catch {

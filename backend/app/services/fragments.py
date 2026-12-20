@@ -37,6 +37,7 @@ def get_gift_options(db: Session, giver: User) -> dict:
                 "uid": public_uid(user.id),
                 "nickname": user.nickname,
                 "email": user.email,
+                "identity_verified": bool(user.identity_verified),
             }
             for user in recipients
         ],
@@ -56,6 +57,11 @@ def gift_experience_plan(
         raise BizError(ErrCode.PARAM_ERROR, "只能赠送给自己的直推下级")
     if recipient.status != 1:
         raise BizError(ErrCode.PARAM_ERROR, "对方账号已被禁用，无法接收赠送")
+    if not recipient.identity_verified:
+        raise BizError(
+            ErrCode.PARAM_ERROR,
+            "对方尚未完成身份认证，无法接收体验计划",
+        )
     link = db.scalar(
         select(InviteCode).where(InviteCode.user_id == recipient.id)
     )

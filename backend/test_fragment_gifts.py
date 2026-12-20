@@ -101,6 +101,7 @@ class FragmentGiftTestCase(unittest.TestCase):
             [item["uid"] for item in options["recipients"]],
             [public_uid(recipient.id)],
         )
+        self.assertTrue(options["recipients"][0]["identity_verified"])
         self.assertEqual([item["id"] for item in options["plans"]], [task.id])
 
         order, cost = gift_experience_plan(self.db, giver, recipient, task)
@@ -206,6 +207,30 @@ class FragmentGiftTestCase(unittest.TestCase):
         self.db.expire_all()
         self.assertEqual(self.db.get(User, giver.id).fragments, 5)
         self.assertEqual(self.db.query(Order).count(), 0)
+
+    def test_gift_recipient_requires_identity_verified(self):
+        giver = self._make_user(
+            "13900000010", fragments=3, verified=True
+        )
+        create_invite_code(self.db, giver)
+        recipient = self._make_user("13900000011", verified=False)
+        create_invite_code(self.db, recipient, invited_by=giver.id)
+        task = self._make_task()
+        self.db.commit()
+
+        options = get_gift_options(self.db, giver)
+        self.assertEqual(len(options["recipients"]), 1)
+        self.assertFalse(options["recipients"][0]["identity_verified"])
+
+        with self.assertRaises(BizError) as ctx:
+            gift_experience_plan(self.db, giver, recipient, task)
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.assertIn("身份认证", ctx.exception.message)
+        self.db.rollback()
+        self.db.expire_all()
+        self.assertEqual(self.db.get(User, giver.id).fragments, 3)
+        self.assertEqual(self.db.query(Order).count(), 0)
+        self.assertEqual(self.db.get(Task, task.id).sold_units, 0)
 
 
 if __name__ == "__main__":

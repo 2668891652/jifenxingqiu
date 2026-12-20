@@ -42,27 +42,27 @@ class IdentityTestCase(unittest.TestCase):
             TEST_DB.unlink()
 
     def test_verify_identity_saves_mock_name_and_masked_number(self):
-        full_number = "110101199001011234"
+        full_number = "110101199001011237"
         verify_identity(self.user, "张三", full_number)
         self.db.commit()
         self.db.refresh(self.user)
 
         self.assertTrue(self.user.identity_verified)
         self.assertEqual(self.user.identity_name, "张三")
-        self.assertEqual(self.user.identity_number_masked, "110***********1234")
+        self.assertEqual(self.user.identity_number_masked, "110***********1237")
         self.assertIsNotNone(self.user.identity_verified_at)
         self.assertNotIn(full_number, self.user.identity_number_masked)
         self.assertFalse(hasattr(self.user, "identity_number"))
 
     def test_verify_identity_accepts_lowercase_x(self):
-        verify_identity(self.user, "李四", "11010119900101123x")
+        verify_identity(self.user, "李四", "11010119900101127x")
         self.db.commit()
         self.db.refresh(self.user)
-        self.assertEqual(self.user.identity_number_masked, "110***********123X")
+        self.assertEqual(self.user.identity_number_masked, "110***********127X")
 
     def test_verify_identity_rejects_invalid_input(self):
         with self.assertRaises(BizError) as ctx:
-            verify_identity(self.user, "张", "110101199001011234")
+            verify_identity(self.user, "张", "110101199001011237")
         self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
 
         with self.assertRaises(BizError) as ctx:
@@ -72,28 +72,42 @@ class IdentityTestCase(unittest.TestCase):
         self.assertFalse(self.user.identity_verified)
         self.assertIsNone(self.user.identity_name)
 
+    def test_verify_identity_validates_name_region_birthdate_and_checksum(self):
+        invalid_cases = [
+            ("张三123", "110101199001011237", "姓名"),
+            ("张三", "110101199001011234", "校验位"),
+            ("张三", "110101199002301234", "出生日期"),
+            ("张三", "990101199001011234", "地区码"),
+        ]
+        for name, number, keyword in invalid_cases:
+            with self.assertRaises(BizError) as ctx:
+                verify_identity(self.user, name, number)
+            self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+            self.assertIn(keyword, ctx.exception.message)
+            self.assertFalse(self.user.identity_verified)
+
     def test_activity_identity_guard(self):
         with self.assertRaises(BizError) as ctx:
             require_identity_verified(self.user)
         self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
         self.assertIn("身份认证", ctx.exception.message)
 
-        verify_identity(self.user, "张三", "110101199001011234")
+        verify_identity(self.user, "张三", "110101199001011237")
         self.db.commit()
         require_identity_verified(self.user)
 
     def test_already_verified_is_rejected(self):
-        verify_identity(self.user, "张三", "110101199001011234")
+        verify_identity(self.user, "张三", "110101199001011237")
         self.db.commit()
         with self.assertRaises(BizError) as ctx:
-            verify_identity(self.user, "李四", "110101199001011235")
+            verify_identity(self.user, "李四", "110101199001011245")
         self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
         self.db.refresh(self.user)
         self.assertEqual(self.user.identity_name, "张三")
-        self.assertEqual(self.user.identity_number_masked, "110***********1234")
+        self.assertEqual(self.user.identity_number_masked, "110***********1237")
 
     def test_revoke_identity_clears_fields_and_allows_reverify(self):
-        verify_identity(self.user, "张三", "110101199001011234")
+        verify_identity(self.user, "张三", "110101199001011237")
         self.db.commit()
         revoke_identity(self.user)
         self.db.commit()
@@ -107,12 +121,12 @@ class IdentityTestCase(unittest.TestCase):
             require_identity_verified(self.user)
         self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
 
-        verify_identity(self.user, "李四", "110101199001011235")
+        verify_identity(self.user, "李四", "110101199001011245")
         self.db.commit()
         self.db.refresh(self.user)
         self.assertTrue(self.user.identity_verified)
         self.assertEqual(self.user.identity_name, "李四")
-        self.assertEqual(self.user.identity_number_masked, "110***********1235")
+        self.assertEqual(self.user.identity_number_masked, "110***********1245")
 
 
 if __name__ == "__main__":

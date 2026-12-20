@@ -49,7 +49,8 @@ class PayPasswordIn(BaseModel):
 class IdentityIn(BaseModel):
     real_name: str = Field(min_length=2, max_length=30, description="姓名")
     id_number: str = Field(
-        pattern=r"^[1-9]\d{16}[\dXx]$", description="18 位身份证号"
+        pattern=r"^[1-9]\d{16}[\dXx]$",
+        description="18 位身份证号（含出生日期和校验位）",
     )
 
 

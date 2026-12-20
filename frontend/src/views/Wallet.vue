@@ -309,7 +309,7 @@
       <div v-if="giftLoading" class="loading">加载中...</div>
       <form v-else @submit.prevent="submitGift">
         <p class="muted gift-tip">
-          每次消耗 {{ giftOptions.cost }} 个星球碎片，只能赠送给自己的直推下级。赠送后对方持有选中的体验计划，不扣除对方积分，也不额外赠送碎片。
+          每次消耗 {{ giftOptions.cost }} 个星球碎片，只能赠送给已完成身份认证的直推下级。赠送后对方持有选中的体验计划，不扣除对方积分，也不额外赠送碎片。
         </p>
         <div class="field">
           <label for="fragment-recipient">直推下级</label>
@@ -317,19 +317,26 @@
             id="fragment-recipient"
             v-model="giftForm.recipient_uid"
             class="input"
-            :disabled="!giftOptions.recipients.length"
+            :disabled="!verifiedGiftRecipients.length"
           >
             <option value="">请选择直推下级</option>
             <option
               v-for="recipient in giftOptions.recipients"
               :key="recipient.uid"
               :value="recipient.uid"
+              :disabled="!recipient.identity_verified"
             >
-              {{ recipient.nickname }}（ID {{ recipient.uid }} · {{ maskEmail(recipient.email) }}）
+              {{ recipient.nickname }}（ID {{ recipient.uid }} · {{ maskEmail(recipient.email) }}）{{ recipient.identity_verified ? '' : ' · 未认证，不可赠送' }}
             </option>
           </select>
           <span v-if="!giftOptions.recipients.length" class="field-help">
             暂无直推下级，先邀请好友注册。
+          </span>
+          <span v-else-if="!verifiedGiftRecipients.length" class="field-help">
+            直推下级都还未完成身份认证，对方完成认证后才能赠送体验计划。
+          </span>
+          <span v-else class="field-help">
+            仅已完成身份认证的直推下级可以接收体验计划。
           </span>
         </div>
         <div class="field">
@@ -442,6 +449,9 @@ const giftForm = reactive({ recipient_uid: '', task_id: '' })
 const quickAmounts = [100, 500, 1000, 5000]
 const hasPayPassword = computed(() => Boolean(userStore.user?.has_pay_password))
 const identityVerified = computed(() => Boolean(userStore.user?.identity_verified))
+const verifiedGiftRecipients = computed(() =>
+  (giftOptions.recipients || []).filter((recipient) => recipient.identity_verified)
+)
 const availableToWithdraw = computed(() =>
   Math.max(0, Number(wallet.value?.points || 0) - Number(wallet.value?.pending_withdraw || 0))
 )
@@ -746,6 +756,13 @@ async function submitGift() {
   if (giftSaving.value) return
   if (!giftForm.recipient_uid || !giftForm.task_id) {
     showToast('请选择直推下级和体验计划', 'error')
+    return
+  }
+  const recipient = (giftOptions.recipients || []).find(
+    (item) => item.uid === giftForm.recipient_uid
+  )
+  if (!recipient || !recipient.identity_verified) {
+    showToast('对方尚未完成身份认证，无法接收体验计划', 'error')
     return
   }
   giftSaving.value = true

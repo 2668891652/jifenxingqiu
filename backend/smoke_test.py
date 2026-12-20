@@ -267,7 +267,18 @@ def main() -> int:
         str(res),
     )
 
-    full_id_number = "110101199001011234"
+    full_id_number = "110101199001011237"
+    status, res = call(
+        "POST",
+        "/auth/identity",
+        token,
+        {"real_name": "冒烟用户", "id_number": "110101199001011234"},
+    )
+    check(
+        "非法身份证号被拒绝（4000）",
+        res["code"] == 4000 and "校验位" in (res.get("message") or ""),
+        str(res),
+    )
     status, res = call(
         "POST",
         "/auth/identity",
@@ -279,7 +290,7 @@ def main() -> int:
         res["code"] == 0
         and res["data"]["identity_verified"] is True
         and res["data"]["identity_name"] == "冒烟用户"
-        and res["data"]["identity_number_masked"] == "110***********1234"
+        and res["data"]["identity_number_masked"] == "110***********1237"
         and full_id_number not in json.dumps(res, ensure_ascii=False),
         str(res)[:200],
     )
@@ -383,7 +394,7 @@ def main() -> int:
         "POST",
         "/auth/identity",
         bootstrap_admin_token,
-        {"real_name": "管理员", "id_number": "110101199001011234"},
+        {"real_name": "管理员", "id_number": "110101199001011245"},
     )
     check(
         "管理员完成身份认证",
@@ -989,9 +1000,10 @@ def main() -> int:
     section("星球碎片赠送")
     status, res = call("GET", "/fragments/gift-options", token)
     options = res["data"] if res["code"] == 0 else {}
-    option_recipients = {
-        item["uid"] for item in options.get("recipients", [])
+    option_recipient_map = {
+        item["uid"]: item for item in options.get("recipients", [])
     }
+    option_recipients = set(option_recipient_map)
     option_plans = options.get("plans", [])
     check(
         "碎片赠送只能选择直推下级和体验计划",
@@ -999,12 +1011,35 @@ def main() -> int:
         and options.get("cost") == 1
         and options.get("fragments") == 5
         and invitee_uid in option_recipients
+        and option_recipient_map.get(invitee_uid, {}).get("identity_verified") is False
         and len(option_recipients) == 1
         and bool(option_plans)
         and all(item["plan_type"] == "trial" for item in option_plans),
         str(res)[:200],
     )
     trial_plan_id = option_plans[0]["id"] if option_plans else 0
+    status, res = call(
+        "POST",
+        "/fragments/gift",
+        token,
+        {"recipient_uid": invitee_uid, "task_id": trial_plan_id},
+    )
+    check(
+        "未认证下级不能接收体验计划",
+        res["code"] == 4000 and "身份认证" in (res.get("message") or ""),
+        str(res),
+    )
+    status, res = call(
+        "POST",
+        "/auth/identity",
+        invitee_token,
+        {"real_name": "受邀用户", "id_number": "110101199001011253"},
+    )
+    check(
+        "受邀用户完成身份认证",
+        res["code"] == 0 and res["data"]["identity_verified"] is True,
+        str(res)[:200],
+    )
     invitee_before = call("GET", "/wallet", invitee_token)[1]["data"]
     status, res = call(
         "POST",
@@ -1215,7 +1250,7 @@ def main() -> int:
         and "invite_reward_total" not in target_user
         and target_user["identity_verified"] is True
         and target_user["identity_name"] == "冒烟用户"
-        and target_user["identity_number_masked"] == "110***********1234"
+        and target_user["identity_number_masked"] == "110***********1237"
         and target_user["fragments"] == 4
         and target_user["direct_count"] == 1
         and target_user["team_count"] == 1,
