@@ -47,6 +47,7 @@ class User(Base):
         Numeric(18, 2), default=Decimal("0.00")
     )
     fragments: Mapped[int] = mapped_column(Integer, default=0)
+    fragment_gift_granted: Mapped[bool] = mapped_column(Boolean, default=False)
     total_reward: Mapped[Decimal] = mapped_column(
         Numeric(18, 2), default=Decimal("0.00")
     )

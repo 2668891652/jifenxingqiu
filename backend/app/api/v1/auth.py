@@ -66,6 +66,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
         password_hash=hash_password(body.password),
         nickname=nickname,
         level="normal",
+        fragments=max(0, settings.register_gift_fragments),
+        fragment_gift_granted=True,
     )
     db.add(user)
     db.flush()

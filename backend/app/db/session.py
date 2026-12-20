@@ -33,6 +33,7 @@ def init_db() -> None:
     _ensure_user_security_columns()
     _ensure_user_identity_columns()
     _ensure_fragment_columns()
+    _ensure_user_fragment_gift()
     _migrate_task_rate_column()
     _ensure_task_plan_type()
     _migrate_product_covers()
@@ -127,6 +128,34 @@ def _ensure_wallet_request_proof() -> None:
         conn.execute(
             text("ALTER TABLE wallet_requests ADD COLUMN proof_image TEXT")
         )
+
+
+def _ensure_user_fragment_gift() -> None:
+    """兼容旧库：注册赠送 2 个星球碎片，并给之前注册的老用户补发一次。"""
+    inspector = inspect(engine)
+    if "users" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("users")}
+    if "fragment_gift_granted" in columns:
+        return
+    gift = max(0, settings.register_gift_fragments)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE users ADD COLUMN fragment_gift_granted "
+                "BOOLEAN NOT NULL DEFAULT 0"
+            )
+        )
+        if gift > 0:
+            conn.execute(
+                text(
+                    "UPDATE users SET fragments = COALESCE(fragments, 0) + :gift, "
+                    "fragment_gift_granted = 1"
+                ),
+                {"gift": gift},
+            )
+        else:
+            conn.execute(text("UPDATE users SET fragment_gift_granted = 1"))
 
 
 def _ensure_user_level_column() -> None:

@@ -80,6 +80,14 @@ def main() -> int:
     notice_id = res["data"]["list"][0]["id"]
     status, res = call("GET", f"/content/announcements/{notice_id}")
     check("GET /content/announcements/{id}", res["code"] == 0 and bool(res["data"]["content"]))
+    status, res = call("GET", "/content/announcements/popup")
+    check(
+        "进入应用弹窗公告接口",
+        res["code"] == 0
+        and bool(res["data"]["list"])
+        and bool(res["data"]["list"][0].get("content")),
+        str(res)[:160],
+    )
 
     section("注册与登录")
     status, res = login_with_password("13900000002@example.com", "123456")
@@ -138,6 +146,11 @@ def main() -> int:
     user_uid = res["data"]["user"]["uid"] if res["code"] == 0 else ""
     user_internal_id = res["data"]["user"]["id"] if res["code"] == 0 else 0
     check("注册不赠送积分", res["data"]["user"]["points"] == 0)
+    check(
+        "注册赠送2个星球碎片",
+        res["data"]["user"]["fragments"] == 2,
+        str(res)[:160],
+    )
 
     status, res = call(
         "POST",
@@ -155,7 +168,7 @@ def main() -> int:
         and res["data"]["level"] == "normal"
         and res["data"]["has_pay_password"] is False
         and res["data"]["identity_verified"] is False
-        and res["data"]["fragments"] == 0,
+        and res["data"]["fragments"] == 2,
     )
 
     avatar = (
@@ -316,7 +329,7 @@ def main() -> int:
         "GET /wallet",
         res["code"] == 0
         and res["data"]["points"] == 500
-        and res["data"]["fragments"] == 0,
+        and res["data"]["fragments"] == 2,
     )
 
     status, res = call("GET", "/wallet/transactions?page=1&size=5", token)
@@ -483,7 +496,7 @@ def main() -> int:
     fragments_now = call("GET", "/auth/me", token)[1]["data"].get("fragments")
     check(
         "认购计划赠送星球碎片",
-        fragments_now == 3,
+        fragments_now == 5,
         f"fragments={fragments_now}",
     )
 
@@ -984,7 +997,7 @@ def main() -> int:
         "碎片赠送只能选择直推下级和体验计划",
         res["code"] == 0
         and options.get("cost") == 1
-        and options.get("fragments") == 3
+        and options.get("fragments") == 5
         and invitee_uid in option_recipients
         and len(option_recipients) == 1
         and bool(option_plans)
@@ -1005,14 +1018,14 @@ def main() -> int:
     check(
         "星球碎片赠送给直推下级体验计划",
         res["code"] == 0
-        and gift_data.get("fragments") == 2
+        and gift_data.get("fragments") == 4
         and gift_data.get("order", {}).get("payment_mode") == "fragments"
         and gift_data.get("order", {}).get("fragments_cost") == 1
         and gift_data.get("order", {}).get("fragments_gained") == 0
         and gift_data.get("recipient", {}).get("uid") == invitee_uid
         and invitee_after["points"] == invitee_before["points"]
         and invitee_me["level"] == "trial"
-        and invitee_after["fragments"] == 0,
+        and invitee_after["fragments"] == 2,
         str(res)[:300],
     )
     status, res = call(
@@ -1203,7 +1216,7 @@ def main() -> int:
         and target_user["identity_verified"] is True
         and target_user["identity_name"] == "冒烟用户"
         and target_user["identity_number_masked"] == "110***********1234"
-        and target_user["fragments"] == 2
+        and target_user["fragments"] == 4
         and target_user["direct_count"] == 1
         and target_user["team_count"] == 1,
         str(res)[:200],

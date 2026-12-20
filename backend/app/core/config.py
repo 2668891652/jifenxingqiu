@@ -56,6 +56,7 @@ class Settings:
         self.cors_origins: str = os.environ.get("CORS_ORIGINS", "*")
 
         self.register_gift_points: int = _get_int("REGISTER_GIFT_POINTS", 0)
+        self.register_gift_fragments: int = _get_int("REGISTER_GIFT_FRAGMENTS", 2)
         self.pbkdf2_iterations: int = _get_int("PBKDF2_ITERATIONS", 120_000)
 
         # Gmail SMTP：用于发送注册 / 登录 / 改密码邮箱验证码

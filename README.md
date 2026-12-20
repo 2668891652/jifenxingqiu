@@ -170,7 +170,7 @@ npm run preview
 - **充值提现**：审核用户提交的充值/提现申请，可按状态、类型、用户搜索，通过或拒绝（可填写拒绝原因）；页面顶部可设置充值提示文案，提现申请会显示用户备注
 - **计划**：新增、编辑、上架/下架（总份数不能小于已售份数），设置计划类型（体验计划 / 其他计划）和每份赠送星球碎片
 - **商品**：新增、编辑、上架/下架，上传/更换商品图片
-- **公告**：发布、编辑、删除
+- **公告**：发布、编辑、删除；用户登录后进入应用会自动弹窗展示最新 5 条公告（置顶优先），公告资讯页仍可查看全部
 - **联系图片**：上传/更换/清除“联系我们”页面展示的图片
 - **邮箱配置**：在后台配置 Gmail SMTP（发信邮箱、Google 应用专用密码、测试收件邮箱、开发模式）、验证码有效期与重发间隔，并可发送测试邮件；保存后立即生效，无需重启后端
 
@@ -273,6 +273,14 @@ npm run preview
 身份认证是纯模拟：不接入公安/第三方核验，不采集照片；`users` 只保存 `identity_name`、脱敏后的 `identity_number_masked`、`identity_verified` 和认证时间，完整证件号不落库。
 
 ### 1.12 星球碎片
+
+**注册赠送**
+
+- 新用户注册成功后立即赠送 **2 个星球碎片**（`REGISTER_GIFT_FRAGMENTS` 默认 2）
+- 老用户补发：旧库升级时会给此前已注册的用户统一补发 2 个星球碎片，并在 `users.fragment_gift_granted` 标记，之后不会重复补发
+- 注册赠送的碎片可以在钱包页和“我的”页面看到，也可以用于给直推下级赠送体验计划
+
+**认购计划赠送**
 
 认购积分计划时会赠送“星球碎片”，具体数量由管理员在“管理后台 → 计划”中设置：
 
@@ -411,7 +419,8 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
 | `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、邀请码必填注册、头像/昵称修改、未认证拦截、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送、商城商品图片、地址、邀请、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 130/130 通过 |
+| `cd backend; python test_register_gift.py` | 1 个注册碎片补发单测：旧库老用户统一补发 2 个碎片且只补发一次 | 1/1 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、注册送 2 个星球碎片、邀请码必填注册、头像/昵称修改、未认证拦截、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送、商城商品图片、地址、邀请、弹窗公告、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 132/132 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
@@ -533,7 +542,7 @@ sum(每期收益) == 总收益
 
 | 表 | 作用 |
 | --- | --- |
-| `users` | 用户、邮箱、密码哈希、头像、支付密码哈希、模拟身份认证（姓名/脱敏号/状态/时间）、等级、积分余额、星球碎片、累计收益、管理员标记 |
+| `users` | 用户、邮箱、密码哈希、头像、支付密码哈希、身份认证（姓名/脱敏号/状态/时间）、等级、积分余额、星球碎片、注册碎片赠送标记、累计收益、管理员标记 |
 | `wallet_transactions` | 积分账本（任何余额变化都有一条） |
 | `wallet_requests` | 充值/提现申请：类型、金额、充值凭证图片、用户备注（提现）、审核状态、审核人、拒绝原因与审核时间 |
 | `tasks` | 积分计划：周期、单份积分、总收益率、总份数、限购、计划类型（体验计划 / 其他计划）、每份赠送碎片 |
@@ -581,7 +590,7 @@ Authorization: Bearer <token>
 | 地址 | `GET /addresses` `POST /addresses` `GET /addresses/{id}` | 列表、新增、详情 |
 | | `PUT /addresses/{id}` `DELETE /addresses/{id}` `POST /addresses/{id}/default` | 修改、删除、设为默认 |
 | 邀请 | `GET /invite/info` | 邀请码、直推/团队人数、团队奖励合计、团队成员明细 |
-| 内容 | `GET /content/home` `GET /content/contact` `GET /content/announcements` `GET /content/announcements/{id}` | 首页、联系我们图片、公告，公开 |
+| 内容 | `GET /content/home` `GET /content/contact` `GET /content/announcements` `GET /content/announcements/popup` `GET /content/announcements/{id}` | 首页、联系我们图片、公告、进入应用弹窗公告（含正文），公开 |
 | 管理 | `GET /admin/stats` `POST /admin/settle` | 统计（含邀请关系、团队长排行）、手动结算 |
 | | `GET /admin/users` `GET /admin/users/{id}/team` `PUT /admin/users/{id}/level` `PUT /admin/users/{id}/status` `POST /admin/users/{id}/points` `POST /admin/users/{id}/identity/revoke` | 用户列表（支持用户ID/邮箱/昵称搜索）、团队成员明细、设置等级、启用/禁用、调整积分、撤销实名认证 |
 | | `GET /admin/wallet/requests` `POST /admin/wallet/requests/{id}/approve` `POST /admin/wallet/requests/{id}/reject` | 充值提现审核：列表（含提现备注）、通过、拒绝 |
@@ -622,7 +631,7 @@ Authorization: Bearer <token>
 | 原 App 的能力 | 本项目如何处理 |
 | --- | --- |
 | 远程下发 HTML、动态域名、AES 加密订阅 | 删除；Vue 源码就在本仓库，本地构建 |
-| 真实充值/提现、银行卡、USDT-TRC20 | 删除；改为纯积分模拟充值、模拟提现、模拟转赠，不接真实支付或资金通道；积分来自充值、计划收益和后台调整（注册不赠送积分） |
+| 真实充值/提现、银行卡、USDT-TRC20 | 删除；改为纯积分模拟充值、模拟提现、模拟转赠，不接真实支付或资金通道；积分来自充值、计划收益和后台调整（注册不赠送积分，但注册赠送 2 个星球碎片） |
 | 实名认证、身份证照片、手持身份证 | 删除真实核验流程；改为模拟身份认证，不采集照片，只保存模拟姓名和脱敏号码；未认证时不能进行积分相关活动 |
 | 贷款申请/还款 | 删除 |
 | “矿机/项目”高收益 | 改成纯积分的“积分计划”，收益只是最多两位小数的虚拟积分 |

@@ -6,6 +6,9 @@
         ＋ 发布公告
       </button>
     </div>
+    <p class="muted announcement-hint">
+      发布后，用户进入应用时会自动弹窗看到最新 5 条公告（置顶优先）。
+    </p>
 
     <div v-if="loading && !list.length" class="loading">加载中...</div>
 
@@ -211,6 +214,12 @@ onMounted(load)
   padding: 6px 12px;
   font-size: 12px;
   white-space: nowrap;
+}
+
+.announcement-hint {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .announcement-row {

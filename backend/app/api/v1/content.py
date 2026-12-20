@@ -73,6 +73,23 @@ def list_announcements(
     return ok({"list": [announcement_dict(item) for item in items], **meta})
 
 
+@router.get("/announcements/popup", summary="进入应用时弹窗展示的公告")
+def popup_announcements(
+    limit: int = Query(5, ge=1, le=20),
+    db: Session = Depends(get_db),
+):
+    items = db.scalars(
+        select(Announcement)
+        .order_by(
+            Announcement.is_top.desc(),
+            Announcement.published_at.desc(),
+            Announcement.id.desc(),
+        )
+        .limit(limit)
+    ).all()
+    return ok({"list": [announcement_dict(item, with_content=True) for item in items]})
+
+
 @router.get("/announcements/{announcement_id}", summary="公告详情")
 def get_announcement(announcement_id: int, db: Session = Depends(get_db)):
     item = db.get(Announcement, announcement_id)
