@@ -4,12 +4,8 @@
     python tests/test_wallet_ops.py
 """
 
-import sys
+import _bootstrap  # noqa: F401  # 将 backend 加入 sys.path
 from pathlib import Path
-
-_BACKEND_DIR = Path(__file__).resolve().parents[1]
-if str(_BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(_BACKEND_DIR))
 
 import os
 import unittest

@@ -680,9 +680,11 @@ points-platform/
 │  ├─ .env.example
 │  ├─ run.ps1
 │  ├─ tests/
+│  │  ├─ _bootstrap.py         # 测试路径引导
 │  │  ├─ test_*.py             # 20 个业务层单测（不启动服务）
 │  │  └─ smoke_test.py         # HTTP 冒烟测试（需先启动后端）
 │  ├─ scripts/
+│  │  ├─ _bootstrap.py         # 脚本路径引导
 │  │  ├─ seed.py               # 重置数据库 + 演示数据
 │  │  ├─ revoke_unverified_gifts.py  # 撤销未认证接收方的体验赠送并退碎片
 │  │  └─ stop_disabled_products.py   # 停止已禁用用户的运行中计划
@@ -712,6 +714,13 @@ points-platform/
       ├─ utils/                # 日期、积分格式化、用户等级、邮箱、钱包常量、toast
       └─ styles/base.css       # 手写移动端样式 + 主题变量
 ```
+
+### 生产部署约定
+
+- 本地与 GitHub 保留完整源码、测试和文档，保持正常开发结构。
+- 服务器只部署运行必需文件：`backend/app`、`backend/scripts`、`requirements.txt`、`.env.example` 和前端构建产物 `dist`；不部署 `tests/`、`README.md`、`run.ps1`。
+- 前端由 Vite 压缩构建；Nginx 对 JS/CSS/JSON/SVG 开启 gzip（`gzip_comp_level 6`），传输时进一步压缩。
+- 后端保持可读的 Python 源码，不做变量混淆或破坏性压缩；业务代码位于 `app/`，一次性运维脚本位于 `scripts/`。
 
 ---
 

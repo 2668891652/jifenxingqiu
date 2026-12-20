@@ -7,12 +7,8 @@
 脚本可重复执行；已经撤销的订单不会再次处理。
 """
 
-import sys
+import _bootstrap  # noqa: F401  # 将 backend 加入 sys.path
 from pathlib import Path
-
-_BACKEND_DIR = Path(__file__).resolve().parents[1]
-if str(_BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(_BACKEND_DIR))
 
 import argparse
 import json

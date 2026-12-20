@@ -1,11 +1,7 @@
 """建库 + 演示数据（会清空当前数据库，适合教学项目反复重置）。"""
 
-import sys
+import _bootstrap  # noqa: F401  # 将 backend 加入 sys.path
 from pathlib import Path
-
-_BACKEND_DIR = Path(__file__).resolve().parents[1]
-if str(_BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(_BACKEND_DIR))
 
 from datetime import timedelta
 from decimal import Decimal
