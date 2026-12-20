@@ -178,7 +178,7 @@
       @close="closeRevoke"
     >
       <p class="muted revoke-tip">
-        撤销后该用户会变为“未认证”，姓名和脱敏证件号会被清空；需要重新到“个人资料与安全”提交认证，才能继续认购、兑换、充值、提现和转赠。
+        撤销后该用户会变为“未认证”，姓名和脱敏证件号会被清空；需要重新到“个人资料与安全”提交认证，才能继续认购、兑换、充值、提现和转赠。该用户收到的体验计划赠送订单也会被撤销，赠送的星球碎片退回上级。
       </p>
       <div class="form-actions">
         <button class="btn btn-ghost" type="button" :disabled="revoking" @click="closeRevoke">
@@ -406,7 +406,9 @@ async function submitRevoke() {
   try {
     const updated = await revokeAdminUserIdentity(target.id)
     Object.assign(target, updated)
-    showToast(`已撤销 ${target.nickname} 的实名认证`, 'success')
+    const revokedOrders = Number(updated.revoked_gift_orders || 0)
+    const suffix = revokedOrders > 0 ? `，并撤销 ${revokedOrders} 个体验计划赠送订单` : ''
+    showToast(`已撤销 ${target.nickname} 的实名认证${suffix}`, 'success')
     revokeTarget.value = null
   } catch {
     // 拦截器已提示

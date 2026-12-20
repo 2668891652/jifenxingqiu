@@ -18,6 +18,7 @@ from app.services.fragments import (  # noqa: E402
     FRAGMENT_GIFT_COST,
     get_gift_options,
     gift_experience_plan,
+    revoke_unverified_gift_orders,
 )
 from app.services.invites import create_invite_code  # noqa: E402
 from app.services.points import change_points  # noqa: E402
@@ -231,6 +232,75 @@ class FragmentGiftTestCase(unittest.TestCase):
         self.assertEqual(self.db.get(User, giver.id).fragments, 3)
         self.assertEqual(self.db.query(Order).count(), 0)
         self.assertEqual(self.db.get(Task, task.id).sold_units, 0)
+
+    def test_revoke_unverified_gift_order_cancels_and_refunds(self):
+        giver = self._make_user(
+            "13900000012", fragments=2, verified=True
+        )
+        create_invite_code(self.db, giver)
+        recipient = self._make_user("13900000013", verified=True)
+        create_invite_code(self.db, recipient, invited_by=giver.id)
+        task = self._make_task(plan_type="trial", fragment_reward=5)
+        self.db.commit()
+
+        order, _ = gift_experience_plan(self.db, giver, recipient, task)
+        self.db.commit()
+        self.assertEqual(self.db.get(User, giver.id).fragments, 1)
+        self.assertEqual(self.db.get(Task, task.id).sold_units, 1)
+        self.assertEqual(self.db.get(User, recipient.id).level, "trial")
+
+        # 模拟接收方后来失去认证 / 历史上未认证时收到的赠送订单。
+        recipient = self.db.get(User, recipient.id)
+        recipient.identity_verified = False
+        self.db.commit()
+
+        preview = revoke_unverified_gift_orders(self.db, dry_run=True)
+        self.assertEqual(len(preview), 1)
+        self.assertEqual(self.db.get(Order, order.id).status, "running")
+        self.db.rollback()
+
+        result = revoke_unverified_gift_orders(self.db)
+        self.db.commit()
+        self.db.expire_all()
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["refund_fragments"], 1)
+        order = self.db.get(Order, order.id)
+        giver = self.db.get(User, giver.id)
+        recipient = self.db.get(User, recipient.id)
+        task = self.db.get(Task, task.id)
+        self.assertEqual(order.status, "cancelled")
+        self.assertTrue(all(r.status == "cancelled" for r in order.rewards))
+        self.assertEqual(giver.fragments, 2)
+        self.assertEqual(task.sold_units, 0)
+        self.assertEqual(recipient.level, "normal")
+
+        # 再次执行不会重复退碎片。
+        self.assertEqual(revoke_unverified_gift_orders(self.db), [])
+        self.db.commit()
+        self.db.expire_all()
+        self.assertEqual(self.db.get(User, giver.id).fragments, 2)
+
+    def test_revoke_keeps_verified_recipient_gift_order(self):
+        giver = self._make_user(
+            "13900000014", fragments=2, verified=True
+        )
+        create_invite_code(self.db, giver)
+        recipient = self._make_user("13900000015", verified=True)
+        create_invite_code(self.db, recipient, invited_by=giver.id)
+        task = self._make_task(plan_type="trial")
+        self.db.commit()
+
+        order, _ = gift_experience_plan(self.db, giver, recipient, task)
+        self.db.commit()
+        self.assertEqual(revoke_unverified_gift_orders(self.db), [])
+        self.db.commit()
+        self.db.expire_all()
+        order = self.db.get(Order, order.id)
+        self.assertEqual(order.status, "running")
+        self.assertTrue(all(r.status == "pending" for r in order.rewards))
+        self.assertEqual(self.db.get(User, giver.id).fragments, 1)
+        self.assertEqual(self.db.get(Task, task.id).sold_units, 1)
+        self.assertEqual(self.db.get(User, recipient.id).level, "trial")
 
 
 if __name__ == "__main__":

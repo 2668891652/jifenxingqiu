@@ -37,7 +37,13 @@
         <p class="muted hint">
           购买后每 24 小时产出一次；打开钱包或订单时会自动结算到期收益。
         </p>
-        <p v-if="order.payment_mode === 'fragments'" class="muted hint gift-hint">
+        <p v-if="order.status === 'cancelled'" class="muted hint revoked-hint">
+          该订单已撤销，未到期收益不再入账。
+          <template v-if="order.payment_mode === 'fragments'">
+            接收方未完成身份认证，赠送的 {{ order.fragments_cost || 1 }} 个星球碎片已退回上级。
+          </template>
+        </p>
+        <p v-else-if="order.payment_mode === 'fragments'" class="muted hint gift-hint">
           该体验计划由直推上级使用星球碎片赠送，未扣除你的积分。
         </p>
       </section>
@@ -166,6 +172,11 @@ onMounted(load)
   color: var(--primary);
 }
 
+.revoked-hint {
+  margin-top: 4px;
+  color: #c0392b;
+}
+
 .status-running {
   background: var(--primary-soft);
   color: var(--primary);
@@ -174,6 +185,11 @@ onMounted(load)
 .status-settled {
   background: #eef8f1;
   color: #198754;
+}
+
+.status-cancelled {
+  background: #fdecea;
+  color: #c0392b;
 }
 
 .rewards-card {

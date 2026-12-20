@@ -76,7 +76,8 @@ export function isImageCover(value) {
 
 export const orderStatusText = {
   running: '运行中',
-  settled: '已结算'
+  settled: '已结算',
+  cancelled: '已撤销'
 }
 
 export const rewardKindText = {

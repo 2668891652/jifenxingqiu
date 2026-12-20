@@ -661,6 +661,7 @@ def main() -> int:
     )
     invitee_token = res["data"]["token"] if res["code"] == 0 else ""
     invitee_uid = res["data"]["user"]["uid"] if res["code"] == 0 else ""
+    invitee_internal_id = res["data"]["user"]["id"] if res["code"] == 0 else 0
 
     after_inviter = call("GET", "/wallet", token)[1]["data"]["points"]
     check(
@@ -1048,6 +1049,7 @@ def main() -> int:
         {"recipient_uid": invitee_uid, "task_id": trial_plan_id},
     )
     gift_data = res["data"] if res["code"] == 0 else {}
+    gift_order_id = gift_data.get("order", {}).get("id", 0)
     invitee_after = call("GET", "/wallet", invitee_token)[1]["data"]
     invitee_me = call("GET", "/auth/me", invitee_token)[1]["data"]
     check(
@@ -1331,6 +1333,41 @@ def main() -> int:
         {"status": 0},
     )
     check("不能禁用管理员账号", res["code"] == 4000, str(res))
+
+    status, res = call(
+        "POST",
+        f"/admin/users/{invitee_internal_id}/identity/revoke",
+        admin_token,
+    )
+    check(
+        "撤销认证同时撤销体验赠送订单",
+        res["code"] == 0
+        and res["data"]["identity_verified"] is False
+        and res["data"]["revoked_gift_orders"] == 1,
+        str(res)[:200],
+    )
+    status, res = call("GET", f"/orders/{gift_order_id}", invitee_token)
+    check(
+        "被撤销的赠送订单为已撤销状态",
+        res["code"] == 0
+        and res["data"]["status"] == "cancelled"
+        and all(r["status"] == "cancelled" for r in res["data"].get("rewards", [])),
+        str(res)[:200],
+    )
+    status, res = call("GET", "/auth/me", token)
+    check(
+        "撤销赠送订单后退回上级碎片",
+        res["code"] == 0 and res["data"]["fragments"] == 5,
+        str(res)[:200],
+    )
+    status, res = call("GET", "/auth/me", invitee_token)
+    check(
+        "撤销认证后受邀用户等级回退",
+        res["code"] == 0
+        and res["data"]["identity_verified"] is False
+        and res["data"]["level"] == "normal",
+        str(res)[:200],
+    )
 
     status, res = call(
         "POST",

@@ -28,7 +28,7 @@ def list_orders(
     db.refresh(current_user)
 
     stmt = select(Order).where(Order.user_id == current_user.id)
-    if status in ("running", "settled"):
+    if status in ("running", "settled", "cancelled"):
         stmt = stmt.where(Order.status == status)
     stmt = stmt.order_by(Order.id.desc())
 

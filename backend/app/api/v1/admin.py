@@ -48,6 +48,7 @@ from app.services.serializers import (
 from app.services.settle import settle_due_rewards
 from app.services.email_codes import send_test_email
 from app.services.email_settings import email_settings_dict, save_email_config
+from app.services.fragments import revoke_unverified_gift_orders
 from app.services.site_settings import get_contact_image, set_contact_image
 from app.services.site_settings import (
     get_recharge_prompt_setting,
@@ -266,9 +267,13 @@ def revoke_user_identity(
     if user is None:
         raise BizError(ErrCode.NOT_FOUND, "用户不存在")
     revoke_identity(user)
+    db.flush()
+    revoked_gift_orders = revoke_unverified_gift_orders(db, recipient_id=user.id)
     db.commit()
     db.refresh(user)
-    return ok(admin_user_dict(user))
+    data = admin_user_dict(user)
+    data["revoked_gift_orders"] = len(revoked_gift_orders)
+    return ok(data)
 
 
 @router.get("/users/{user_id}/team", summary="查看用户的团队成员")

@@ -69,7 +69,8 @@ import { formatDate, formatPoints, orderStatusText } from '../utils/format'
 const statusTabs = [
   { value: '', label: '全部' },
   { value: 'running', label: '运行中' },
-  { value: 'settled', label: '已结算' }
+  { value: 'settled', label: '已结算' },
+  { value: 'cancelled', label: '已撤销' }
 ]
 
 const activeStatus = ref('')
@@ -141,6 +142,11 @@ onMounted(() => load(true))
 .status-settled {
   background: #eef8f1;
   color: #198754;
+}
+
+.status-cancelled {
+  background: #fdecea;
+  color: #c0392b;
 }
 
 .order-grid {

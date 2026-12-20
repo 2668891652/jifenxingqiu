@@ -12,7 +12,7 @@ def derive_level_from_orders(db: Session, user: User) -> str:
         db.scalars(
             select(Task.plan_type)
             .join(Order, Order.task_id == Task.id)
-            .where(Order.user_id == user.id)
+            .where(Order.user_id == user.id, Order.status != "cancelled")
         ).all()
     )
     plan_types.discard(None)
