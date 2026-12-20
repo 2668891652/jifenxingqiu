@@ -95,7 +95,28 @@ def main() -> int:
     status, res = call("GET", "/invite/info", demo_b_token)
     initial_invite_code = res["data"]["code"] if res["code"] == 0 else ""
 
-    email = f"smoke{random.randint(100000, 999999)}@example.com"
+    email = f"smoke{random.randint(100000, 999999)}@qq.com"
+    status, res = send_email_code("blocked@example.com", "register")
+    check(
+        "非主流邮箱不能获取注册验证码",
+        res["code"] == 4000 and "主流邮箱" in res.get("message", ""),
+        str(res)[:160],
+    )
+    status, res = call(
+        "POST",
+        "/auth/register",
+        body={
+            "email": "blocked@example.com",
+            "password": "123456",
+            "invite_code": initial_invite_code,
+            "email_code": "000000",
+        },
+    )
+    check(
+        "非主流邮箱不能注册",
+        res["code"] == 4000 and "主流邮箱" in res.get("message", ""),
+        str(res)[:160],
+    )
     status, res = call(
         "POST",
         "/auth/register",
@@ -636,7 +657,7 @@ def main() -> int:
     invite_code = res["data"]["code"] if res["code"] == 0 else ""
     before_inviter = call("GET", "/wallet", token)[1]["data"]["points"]
 
-    invitee_email = f"invitee{random.randint(100000, 999999)}@example.com"
+    invitee_email = f"invitee{random.randint(100000, 999999)}@qq.com"
     status, code_res = send_email_code(invitee_email, "register")
     invitee_register_code = (
         code_res["data"].get("dev_code") if code_res["code"] == 0 else ""
@@ -683,7 +704,7 @@ def main() -> int:
         and "reward_points" not in res["data"]
         and len(records) == 1
         and len(res["data"]["team_records"]) == 1
-        and records[0]["email"].endswith("@example.com")
+        and records[0]["email"].endswith("@qq.com")
         and records[0]["email"].count("*") == 3,
         str(res)[:300],
     )
@@ -697,7 +718,7 @@ def main() -> int:
         str(res)[:200],
     )
 
-    bad_email = f"bad{random.randint(100000, 999999)}@example.com"
+    bad_email = f"bad{random.randint(100000, 999999)}@qq.com"
     status, code_res = send_email_code(bad_email, "register")
     bad_register_code = (
         code_res["data"].get("dev_code") if code_res["code"] == 0 else ""

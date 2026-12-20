@@ -20,9 +20,10 @@
           type="email"
           maxlength="254"
           inputmode="email"
-          placeholder="请输入邮箱，例如 yourname@gmail.com"
+          placeholder="请输入主流邮箱，例如 yourname@qq.com"
           autocomplete="username"
         />
+        <span class="field-help">仅支持 QQ、163、126、Gmail、Outlook、139、189、Sina 等主流邮箱。</span>
       </div>
       <div class="field">
         <label for="reg-code">邮箱验证码</label>
@@ -119,7 +120,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { sendEmailCode } from '../api'
 import { useEmailCode } from '../composables/useEmailCode'
 import { useUserStore } from '../stores/user'
-import { isValidEmail, normalizeEmail } from '../utils/email'
+import {
+  MAINSTREAM_EMAIL_ERROR,
+  isMainstreamEmail,
+  isValidEmail,
+  normalizeEmail
+} from '../utils/email'
 import { showToast } from '../utils/toast'
 
 const router = useRouter()
@@ -140,7 +146,7 @@ const devCode = ref('')
 const {
   sending: codeSending,
   seconds: codeSeconds,
-  send: sendCode
+  send: sendCodeRequest
 } = useEmailCode({
   getEmail: () => form.email,
   sendRequest: (email) => sendEmailCode({ email, purpose: 'register' }),
@@ -158,12 +164,27 @@ onMounted(() => {
   }
 })
 
-async function submit() {
+function validateEmail() {
   const email = normalizeEmail(form.email)
   if (!isValidEmail(email)) {
     showToast('请输入正确的邮箱', 'error')
-    return
+    return ''
   }
+  if (!isMainstreamEmail(email)) {
+    showToast(MAINSTREAM_EMAIL_ERROR, 'error')
+    return ''
+  }
+  return email
+}
+
+function sendCode() {
+  if (!validateEmail()) return
+  sendCodeRequest()
+}
+
+async function submit() {
+  const email = validateEmail()
+  if (!email) return
   if (!/^\d{6}$/.test(form.email_code.trim())) {
     showToast('请输入 6 位邮箱验证码', 'error')
     return

@@ -323,6 +323,13 @@ npm run preview
 - **注册**：邮箱 + 邮箱验证码 + 昵称（可选）+ 邀请码 + 密码
 - **修改登录密码**：原密码 + 邮箱验证码 + 新密码（需先登录）
 
+注册邮箱仅接受主流邮箱服务商：
+
+- 国内：`qq.com`、`foxmail.com`、`vip.qq.com`、`163.com`、`126.com`、`yeah.net`、`188.com`、`vip.163.com`、`vip.126.com`、`sina.com`、`sina.cn`、`vip.sina.com`、`sohu.com`、`139.com`、`189.cn`、`21cn.com`、`tom.com`、`aliyun.com`、`wo.cn`
+- 国际：`gmail.com`、`outlook.com`、`hotmail.com`、`live.com`、`msn.com`、`icloud.com`、`me.com`、`mac.com`、`yahoo.com`、`yahoo.cn`、`yahoo.com.cn`、`proton.me`、`protonmail.com`
+- 其他域名（如 `example.com`、`dingtalk.com`、`euploading.com` 或企业/临时邮箱）在获取注册验证码和注册时都会被拒绝，返回 `4000：仅支持主流邮箱，请使用 QQ、163、126、Gmail、Outlook 等常用邮箱`
+- 已有非主流邮箱账号不受影响，仍可正常登录、修改密码和进行其他操作
+
 验证码规则：
 
 - 6 位数字，10 分钟内有效，一次性使用
@@ -333,7 +340,7 @@ npm run preview
 
 接口：
 
-- `POST /auth/email-code`，body：`{"email": "user@example.com", "purpose": "register"}`；仅用于注册
+- `POST /auth/email-code`，body：`{"email": "user@qq.com", "purpose": "register"}`；仅用于注册，非主流邮箱会被拒绝
 - `POST /auth/change-password-code`：登录后调用，验证码发送到当前账号邮箱
 - `POST /auth/register`、`PUT /auth/password` 需要 `email_code` 字段；`POST /auth/login` 只需要 `email` 和 `password`
 - 旧数据库启动时自动把 `users.phone` 改名为 `users.email`，原手机号映射为 `<原手机号>@example.com`
@@ -422,12 +429,13 @@ EMAIL_CODE_RESEND_SECONDS=60
 | `cd backend; python test_fragment_gifts.py` | 7 个碎片赠送单测：直推下级获赠体验计划、非直推/自己拒绝、非体验计划/碎片不足拒绝、赠送方未认证拒绝、接收方未认证拒绝、撤销未认证赠送订单并退回碎片、保留已认证接收方订单 | 7/7 通过 |
 | `cd backend; python test_contact_image.py` | 3 个联系我们图片单测：设置/读取、清除、非法格式拒绝 | 3/3 通过 |
 | `cd backend; python test_email_codes.py` | 6 个邮箱验证码单测：开发模式、Gmail SMTP + 测试收件箱、@example.com 默认发到 SMTP_USER、注册/改密校验、限流与旧码失效、过期与一次性使用 | 6/6 通过 |
+| `cd backend; python test_email_domains.py` | 3 个注册邮箱域名单测：主流邮箱通过、非主流/伪造域名拒绝、格式错误与大小写规范化 | 3/3 通过 |
 | `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
 | `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
 | `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
 | `cd backend; python test_register_gift.py` | 1 个注册碎片补发单测：旧库老用户统一补发 2 个碎片且只补发一次 | 1/1 通过 |
 | `cd backend; python test_disable_products.py` | 4 个禁用停止产出单测：积分订单停止产出不退还积分、碎片赠送订单停止且不退回碎片、已禁用用户不被结算、已禁用上级不领取团队/SVIP 奖励 | 4/4 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、注册不赠积分、注册送 2 个星球碎片、邀请码必填注册、头像/昵称修改、未认证拦截、身份信息校验、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注与最低 1 个积分、转赠最低 1 个积分、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送（含未认证下级拦截、撤销认证后取消赠送订单并退碎片）、禁用后停止运行中的计划、商城商品图片、地址、邀请、弹窗公告、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 143/143 通过 |
+| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、非主流邮箱拒绝注册与验证码、注册不赠积分、注册送 2 个星球碎片、邀请码必填注册、头像/昵称修改、未认证拦截、身份信息校验、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注与最低 1 个积分、转赠最低 1 个积分、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送（含未认证下级拦截、撤销认证后取消赠送订单并退碎片）、禁用后停止运行中的计划、商城商品图片、地址、邀请、弹窗公告、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 145/145 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
 `smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.deps import get_current_user, get_db
-from app.core.email import normalize_email
+from app.core.email import normalize_email, require_mainstream_email
 from app.core.errors import BizError, ErrCode
 from app.core.responses import ok
 from app.core.security import (
@@ -38,7 +38,7 @@ router = APIRouter(prefix="/auth", tags=["认证"])
 
 @router.post("/register", summary="注册（邀请码必填，赠送积分）")
 def register(body: RegisterIn, db: Session = Depends(get_db)):
-    email = normalize_email(body.email)
+    email = require_mainstream_email(body.email)
     invite_code = body.invite_code.strip().upper()
     if not invite_code:
         raise BizError(ErrCode.PARAM_ERROR, "请输入邀请码")
@@ -90,6 +90,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 
 @router.post("/email-code", summary="发送邮箱验证码（注册 / 登录）")
 def send_email_code(body: EmailCodeIn, db: Session = Depends(get_db)):
+    if body.purpose == "register":
+        require_mainstream_email(body.email)
     result = request_email_code(db, body.email, body.purpose)
     db.commit()
     return ok(result)
