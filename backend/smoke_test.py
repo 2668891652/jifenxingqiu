@@ -730,6 +730,28 @@ def main() -> int:
         "POST", "/wallet/withdraw", token, {"amount": 1, "pay_password": "000000"}
     )
     check("支付密码错误被拒绝（4000）", res["code"] == 4000, str(res))
+    status, res = call(
+        "POST",
+        "/wallet/withdraw",
+        token,
+        {"amount": 0.5, "pay_password": "123456"},
+    )
+    check(
+        "提现至少 1 个积分",
+        res["code"] == 4000 and "至少 1" in res.get("message", ""),
+        str(res)[:160],
+    )
+    status, res = call(
+        "POST",
+        "/wallet/transfer",
+        token,
+        {"email": email, "amount": 0.5, "pay_password": "123456"},
+    )
+    check(
+        "转赠至少 1 个积分",
+        res["code"] == 4000 and "至少 1" in res.get("message", ""),
+        str(res)[:160],
+    )
 
     status, res = call("POST", "/wallet/recharge", token, {"amount": 10})
     check("充值必须上传凭证图片（4000）", res["code"] == 4000, str(res))

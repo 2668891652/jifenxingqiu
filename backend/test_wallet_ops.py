@@ -261,6 +261,31 @@ class WalletOpsTestCase(unittest.TestCase):
             0,
         )
 
+    def test_withdraw_and_transfer_min_one_point(self):
+        sender = self._make_user("13900000013", points=100)
+        recipient = self._make_user("13900000014")
+        sender_id = sender.id
+        recipient_id = recipient.id
+
+        with self.assertRaises(BizError) as ctx:
+            withdraw_points(self.db, sender, Decimal("0.99"))
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.assertIn("至少 1", ctx.exception.message)
+
+        with self.assertRaises(BizError) as ctx:
+            transfer_points(self.db, sender, recipient.email, Decimal("0.99"))
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.assertIn("至少 1", ctx.exception.message)
+        self.db.rollback()
+
+        # 1 个起：刚好 1 个可以正常提现和转赠
+        withdraw_points(self.db, sender, Decimal("1"))
+        transfer_points(self.db, sender, recipient.email, Decimal("1"))
+        self.db.commit()
+        self.db.expire_all()
+        self.assertEqual(self.db.get(User, sender_id).points, 98)
+        self.assertEqual(self.db.get(User, recipient_id).points, 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

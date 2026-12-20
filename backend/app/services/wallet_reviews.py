@@ -56,8 +56,8 @@ def create_withdraw_request(
     remark: str | None = None,
 ) -> WalletRequest:
     amount = round_points(amount)
-    if amount <= 0:
-        raise BizError(ErrCode.PARAM_ERROR, "提现积分必须大于 0")
+    if amount < 1:
+        raise BizError(ErrCode.PARAM_ERROR, "提现至少 1 个积分")
     available = round_points(round_points(user.points or 0) - pending_total(db, user.id, "withdraw"))
     if available < amount:
         raise BizError(

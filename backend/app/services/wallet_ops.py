@@ -45,8 +45,8 @@ def withdraw_points(
     ref_id: int | None = None,
 ) -> WalletTransaction | None:
     amount = round_points(amount)
-    if amount <= 0:
-        raise BizError(ErrCode.PARAM_ERROR, "提现积分必须大于 0")
+    if amount < 1:
+        raise BizError(ErrCode.PARAM_ERROR, "提现至少 1 个积分")
     return change_points(
         db,
         user,
@@ -70,8 +70,8 @@ def transfer_points(
     target 可以是对方的用户ID（如 100003）或注册邮箱。
     """
     amount = round_points(amount)
-    if amount <= 0:
-        raise BizError(ErrCode.PARAM_ERROR, "转赠积分必须大于 0")
+    if amount < 1:
+        raise BizError(ErrCode.PARAM_ERROR, "转赠至少 1 个积分")
 
     text = str(target).strip()
     if not text:

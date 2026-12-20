@@ -133,6 +133,23 @@ class WalletReviewTestCase(unittest.TestCase):
         self.assertEqual(txs[-1].ref_type, "wallet_request")
         self.assertEqual(txs[-1].ref_id, request.id)
 
+    def test_withdraw_request_min_one_point(self):
+        user = self._make_user("13900000009", points=50)
+        with self.assertRaises(BizError) as ctx:
+            create_withdraw_request(self.db, user, Decimal("0.99"))
+        self.assertEqual(ctx.exception.code, ErrCode.PARAM_ERROR)
+        self.assertIn("至少 1", ctx.exception.message)
+        self.assertEqual(
+            self.db.query(WalletRequest)
+            .filter(WalletRequest.kind == "withdraw")
+            .count(),
+            0,
+        )
+
+        request = create_withdraw_request(self.db, user, Decimal("1"))
+        self.db.commit()
+        self.assertEqual(request.amount, Decimal("1"))
+
     def test_rejected_requests_do_not_change_balance(self):
         user = self._make_user("13900000003", points=100)
         recharge = create_recharge_request(self.db, user, 50, PIXEL)

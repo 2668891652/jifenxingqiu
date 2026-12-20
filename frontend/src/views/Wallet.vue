@@ -184,12 +184,12 @@
             v-model="actionForm.amount"
             class="input"
             type="number"
-            min="0.01"
+            :min="actionModal === 'recharge' ? 0.01 : 1"
             step="0.01"
             inputmode="numeric"
             placeholder="请输入积分数量"
           />
-          <span class="field-help">最多支持两位小数。</span>
+          <span class="field-help">最多支持两位小数；转赠和提现 1 个起。</span>
           <div class="quick-amounts">
             <button
               v-for="value in quickAmounts"
@@ -655,6 +655,14 @@ async function submitAction() {
   }
   if (!/^\d+(\.\d{1,2})?$/.test(amountText)) {
     showToast('积分最多保留两位小数', 'error')
+    return
+  }
+  if (type === 'withdraw' && amount < 1) {
+    showToast('提现至少 1 个积分', 'error')
+    return
+  }
+  if (type === 'transfer' && amount < 1) {
+    showToast('转赠至少 1 个积分', 'error')
     return
   }
   if (amount > 1_000_000) {
