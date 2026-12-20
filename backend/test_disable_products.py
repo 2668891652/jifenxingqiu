@@ -99,7 +99,6 @@ class DisableProductsTestCase(unittest.TestCase):
         user = self.db.get(User, user.id)
         task = self.db.get(Task, task.id)
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["refund_fragments"], 0)
         self.assertEqual(order.status, "cancelled")
         self.assertTrue(all(r.status == "cancelled" for r in order.rewards))
         self.assertEqual(task.sold_units, 0)
@@ -109,7 +108,7 @@ class DisableProductsTestCase(unittest.TestCase):
         self.assertEqual(stop_user_products(self.db, user), [])
         self.db.commit()
 
-    def test_stop_user_products_refunds_fragment_gift(self):
+    def test_stop_user_products_does_not_refund_fragment_gift(self):
         giver = self._make_user("disabled-giver@example.com", fragments=2)
         create_invite_code(self.db, giver)
         recipient = self._make_user("disabled-recipient@example.com")
@@ -131,10 +130,9 @@ class DisableProductsTestCase(unittest.TestCase):
         recipient = self.db.get(User, recipient.id)
         task = self.db.get(Task, task.id)
         self.assertEqual(len(result), 1)
-        self.assertEqual(result[0]["refund_fragments"], 1)
         self.assertEqual(order.status, "cancelled")
         self.assertTrue(all(r.status == "cancelled" for r in order.rewards))
-        self.assertEqual(giver.fragments, 2)
+        self.assertEqual(giver.fragments, 1)  # 封禁不退回碎片
         self.assertEqual(task.sold_units, 0)
         self.assertEqual(recipient.level, "normal")
 

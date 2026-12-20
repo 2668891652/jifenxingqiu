@@ -39,9 +39,6 @@
         </p>
         <p v-if="order.status === 'cancelled'" class="muted hint revoked-hint">
           该订单已撤销，未到期收益不再入账。
-          <template v-if="order.payment_mode === 'fragments'">
-            赠送的 {{ order.fragments_cost || 1 }} 个星球碎片已退回上级。
-          </template>
         </p>
         <p v-else-if="order.payment_mode === 'fragments'" class="muted hint gift-hint">
           该体验计划由直推上级使用星球碎片赠送，未扣除你的积分。
