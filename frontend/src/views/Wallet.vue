@@ -184,7 +184,7 @@
             v-model="actionForm.amount"
             class="input"
             type="number"
-            :min="actionModal === 'recharge' ? 0.01 : 1"
+            :min="actionModal === 'recharge' ? MIN_RECHARGE_AMOUNT : MIN_WITHDRAW_TRANSFER_AMOUNT"
             step="0.01"
             inputmode="numeric"
             placeholder="请输入积分数量"
@@ -447,6 +447,8 @@ const giftSaving = ref(false)
 const giftOptions = reactive({ cost: 1, fragments: 0, recipients: [], plans: [] })
 const giftForm = reactive({ recipient_uid: '', task_id: '' })
 const quickAmounts = [100, 500, 1000, 5000]
+const MIN_RECHARGE_AMOUNT = 0.01
+const MIN_WITHDRAW_TRANSFER_AMOUNT = 1
 const hasPayPassword = computed(() => Boolean(userStore.user?.has_pay_password))
 const identityVerified = computed(() => Boolean(userStore.user?.identity_verified))
 const verifiedGiftRecipients = computed(() =>
@@ -657,11 +659,11 @@ async function submitAction() {
     showToast('积分最多保留两位小数', 'error')
     return
   }
-  if (type === 'withdraw' && amount < 1) {
+  if (type === 'withdraw' && amount < MIN_WITHDRAW_TRANSFER_AMOUNT) {
     showToast('提现至少 1 个积分', 'error')
     return
   }
-  if (type === 'transfer' && amount < 1) {
+  if (type === 'transfer' && amount < MIN_WITHDRAW_TRANSFER_AMOUNT) {
     showToast('转赠至少 1 个积分', 'error')
     return
   }

@@ -521,7 +521,7 @@ sum(每期收益) == 总收益
 - **后台自动结算**：应用启动后由 lifespan 启动异步循环，默认每 **30 秒** 调用一次 `settle_due_once()`，把所有已到期的收益自动入账，并同步发放团队奖励/SVIP 奖励；可通过环境变量 `AUTO_SETTLE_INTERVAL_SECONDS` 调整间隔，设为 `0` 可关闭自动结算
 - **读时结算**：`/wallet`、`/wallet/transactions`、`/orders`、`/orders/{id}`、`/admin/settle` 仍会先触发一次结算，保证用户打开页面或管理员手动点结算时立即入账
 
-自动结算循环运行在进程内，单进程部署即可；如果以后改为多 worker 或迁移到 PostgreSQL，建议换成 Celery/RQ/Arq 等独立定时任务，并在数据库里用唯一约束/幂等键防重复。
+自动结算、读接口和手动结算共用进程内结算锁（`settle_due_rewards_committed()`），单进程下不会并发重复入账；如果以后改为多 worker 或迁移到 PostgreSQL，建议换成 Celery/RQ/Arq 等独立定时任务，并在数据库里用唯一约束/幂等键防重复。
 
 ### ⑤ 统一响应信封
 

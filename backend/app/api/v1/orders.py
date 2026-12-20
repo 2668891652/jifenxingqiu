@@ -10,7 +10,7 @@ from app.core.responses import ok
 from app.models import Order, User
 from app.services.pagination import paginate
 from app.services.serializers import order_detail_dict, order_dict
-from app.services.settle import settle_due_rewards
+from app.services.settle import settle_due_rewards_committed
 
 router = APIRouter(prefix="/orders", tags=["订单"])
 
@@ -23,8 +23,7 @@ def list_orders(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    settle_due_rewards(db, current_user)
-    db.commit()
+    settle_due_rewards_committed(db, current_user)
     db.refresh(current_user)
 
     stmt = select(Order).where(Order.user_id == current_user.id)
@@ -42,8 +41,7 @@ def get_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    settle_due_rewards(db, current_user)
-    db.commit()
+    settle_due_rewards_committed(db, current_user)
     db.refresh(current_user)
 
     order = db.scalar(

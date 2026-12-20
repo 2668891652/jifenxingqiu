@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import BizError, ErrCode
-from app.core.points_math import round_points
+from app.core.points_math import MIN_WITHDRAW_TRANSFER_AMOUNT, round_points
 from app.db.session import utcnow
 from app.models import User, WalletRequest
 from app.services.site_settings import normalize_contact_image
@@ -56,8 +56,11 @@ def create_withdraw_request(
     remark: str | None = None,
 ) -> WalletRequest:
     amount = round_points(amount)
-    if amount < 1:
-        raise BizError(ErrCode.PARAM_ERROR, "提现至少 1 个积分")
+    if amount < MIN_WITHDRAW_TRANSFER_AMOUNT:
+        raise BizError(
+            ErrCode.PARAM_ERROR,
+            f"提现至少 {int(MIN_WITHDRAW_TRANSFER_AMOUNT)} 个积分",
+        )
     available = round_points(round_points(user.points or 0) - pending_total(db, user.id, "withdraw"))
     if available < amount:
         raise BizError(

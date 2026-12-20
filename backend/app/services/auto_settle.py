@@ -8,18 +8,16 @@ import asyncio
 import logging
 
 from app.db.session import SessionLocal
-from app.services.settle import settle_due_rewards
+from app.services.settle import settle_due_rewards_committed
 
-logger = logging.getLogger("app.auto_settle")
+logger = logging.getLogger("uvicorn.error.auto_settle")
 
 
 def settle_due_once() -> int:
     """结算一次所有到期收益，返回本次入账的期数。"""
     db = SessionLocal()
     try:
-        credited = settle_due_rewards(db, None)
-        db.commit()
-        return credited
+        return settle_due_rewards_committed(db, None)
     except Exception:
         db.rollback()
         raise

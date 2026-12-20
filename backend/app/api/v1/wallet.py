@@ -15,7 +15,7 @@ from app.schemas import RechargeIn, TransferIn, WalletAmountIn, WithdrawIn
 from app.services.accounts import require_identity_verified, require_pay_password
 from app.services.pagination import paginate
 from app.services.serializers import transaction_dict, wallet_request_dict
-from app.services.settle import settle_due_rewards
+from app.services.settle import settle_due_rewards_committed
 from app.services.site_settings import get_recharge_prompt
 from app.services.wallet_ops import transfer_points
 from app.services.wallet_reviews import (
@@ -36,8 +36,7 @@ def get_wallet(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    settle_due_rewards(db, current_user)
-    db.commit()
+    settle_due_rewards_committed(db, current_user)
     db.refresh(current_user)
 
     pending = db.scalar(
@@ -181,8 +180,7 @@ def list_transactions(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    settle_due_rewards(db, current_user)
-    db.commit()
+    settle_due_rewards_committed(db, current_user)
     db.refresh(current_user)
 
     stmt = select(WalletTransaction).where(

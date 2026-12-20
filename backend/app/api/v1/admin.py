@@ -45,7 +45,7 @@ from app.services.serializers import (
     task_dict,
     wallet_request_dict,
 )
-from app.services.settle import settle_due_rewards
+from app.services.settle import settle_due_rewards_committed
 from app.services.email_codes import send_test_email
 from app.services.email_settings import email_settings_dict, save_email_config
 from app.services.fragments import revoke_unverified_gift_orders
@@ -157,8 +157,7 @@ def settle_all(
     admin: User = Depends(get_admin_user),
     db: Session = Depends(get_db),
 ):
-    credited = settle_due_rewards(db, None)
-    db.commit()
+    credited = settle_due_rewards_committed(db, None)
     return ok({"credited_rewards": credited})
 
 

@@ -6,7 +6,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import BizError, ErrCode
-from app.core.points_math import round_points
+from app.core.points_math import (
+    MIN_RECHARGE_AMOUNT,
+    MIN_WITHDRAW_TRANSFER_AMOUNT,
+    round_points,
+)
 from app.core.user_ids import internal_user_id
 from app.models import User, WalletTransaction
 from app.services.points import change_points
@@ -22,7 +26,7 @@ def recharge_points(
     ref_id: int | None = None,
 ) -> WalletTransaction | None:
     amount = round_points(amount)
-    if amount <= 0:
+    if amount < MIN_RECHARGE_AMOUNT:
         raise BizError(ErrCode.PARAM_ERROR, "充值积分必须大于 0")
     return change_points(
         db,
@@ -45,8 +49,11 @@ def withdraw_points(
     ref_id: int | None = None,
 ) -> WalletTransaction | None:
     amount = round_points(amount)
-    if amount < 1:
-        raise BizError(ErrCode.PARAM_ERROR, "提现至少 1 个积分")
+    if amount < MIN_WITHDRAW_TRANSFER_AMOUNT:
+        raise BizError(
+            ErrCode.PARAM_ERROR,
+            f"提现至少 {int(MIN_WITHDRAW_TRANSFER_AMOUNT)} 个积分",
+        )
     return change_points(
         db,
         user,
@@ -70,8 +77,11 @@ def transfer_points(
     target 可以是对方的用户ID（如 100003）或注册邮箱。
     """
     amount = round_points(amount)
-    if amount < 1:
-        raise BizError(ErrCode.PARAM_ERROR, "转赠至少 1 个积分")
+    if amount < MIN_WITHDRAW_TRANSFER_AMOUNT:
+        raise BizError(
+            ErrCode.PARAM_ERROR,
+            f"转赠至少 {int(MIN_WITHDRAW_TRANSFER_AMOUNT)} 个积分",
+        )
 
     text = str(target).strip()
     if not text:

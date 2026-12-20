@@ -7,6 +7,7 @@
 如果旧库里还残留 pending 的 principal 记录，结算时直接取消、不入账。
 """
 
+import threading
 from datetime import datetime
 
 from sqlalchemy import func, select
@@ -19,6 +20,10 @@ from app.services.team_rewards import (
     credit_team_commission,
     load_inviter_chains,
 )
+
+# 单进程内串行化结算：自动结算、读接口、管理员手动结算共用同一把锁，
+# 避免同一批 pending 收益被两个线程同时入账。
+_SETTLE_LOCK = threading.RLock()
 
 
 def settle_due_rewards(
@@ -101,3 +106,13 @@ def settle_due_rewards(
 
     db.flush()
     return credited
+
+
+def settle_due_rewards_committed(
+    db: Session, user: User | None = None, *, now: datetime | None = None
+) -> int:
+    """在进程内结算锁保护下结算并提交，供自动结算和接口统一调用。"""
+    with _SETTLE_LOCK:
+        credited = settle_due_rewards(db, user, now=now)
+        db.commit()
+        return credited
