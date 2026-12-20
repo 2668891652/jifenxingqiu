@@ -15,7 +15,7 @@ if (-not $SkipInstall) {
 }
 
 if (-not $SkipSeed) {
-    .\.venv\Scripts\python.exe seed.py
+    .\.venv\Scripts\python.exe scripts\seed.py
 }
 
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000

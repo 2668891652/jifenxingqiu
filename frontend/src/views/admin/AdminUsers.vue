@@ -17,111 +17,19 @@
     <div v-if="loading && !list.length" class="loading">加载中...</div>
 
     <template v-else>
-      <div v-for="user in list" :key="user.id" class="card user-card">
-        <div class="user-head">
-          <div class="user-avatar">
-            <img v-if="user.avatar" :src="user.avatar" alt="" />
-            <span v-else>{{ user.nickname.slice(0, 1) }}</span>
-          </div>
-          <div class="grow">
-            <h3 class="user-name">{{ user.nickname }}</h3>
-            <p class="muted user-phone">用户ID {{ user.uid }} · {{ user.email }}</p>
-          </div>
-          <div class="user-badges">
-            <span class="level-pill" :class="levelClass(user.level)">
-              {{ levelLabel(user.level) }}
-            </span>
-            <span v-if="user.is_admin" class="tag">管理员</span>
-            <span v-if="user.identity_verified" class="tag verified-tag">已认证</span>
-            <span v-if="user.status === 0" class="tag disabled-tag">已禁用</span>
-          </div>
-        </div>
-
-        <div class="user-points">
-          <div>
-            <span>当前积分</span>
-            <strong>{{ formatPoints(user.points) }}</strong>
-          </div>
-          <div>
-            <span>星球碎片</span>
-            <strong>{{ user.fragments || 0 }}</strong>
-          </div>
-          <div>
-            <span>累计任务收益</span>
-            <strong>{{ formatPoints(user.total_reward) }}</strong>
-          </div>
-          <div>
-            <span>直推人数</span>
-            <strong>{{ user.direct_count }}</strong>
-          </div>
-          <div>
-            <span>团队总人数</span>
-            <strong>{{ user.team_count }}</strong>
-          </div>
-        </div>
-
-        <div class="invite-info">
-          <div>
-            <span>邀请码</span>
-            <strong>{{ user.invite_code || '未生成' }}</strong>
-          </div>
-          <div>
-            <span>邀请人</span>
-            <strong v-if="user.inviter">
-              {{ user.inviter.nickname }}（ID {{ user.inviter.uid }}）
-            </strong>
-            <strong v-else>—</strong>
-          </div>
-          <div>
-            <span>身份认证</span>
-            <strong v-if="user.identity_verified">
-              {{ user.identity_name }}（{{ user.identity_number_masked }}）
-            </strong>
-            <strong v-else>未认证</strong>
-          </div>
-        </div>
-
-        <div class="user-level-row">
-          <label class="muted" :for="`user-level-${user.id}`">用户等级</label>
-          <select
-            :id="`user-level-${user.id}`"
-            class="input level-select"
-            :value="user.level"
-            :disabled="levelWorkingId === user.id"
-            @change="changeLevel(user, $event)"
-          >
-            <option v-for="option in USER_LEVELS" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="user-actions">
-          <button class="btn btn-ghost btn-small" type="button" @click="openTeam(user)">
-            查看团队
-          </button>
-          <button class="btn btn-ghost btn-small" type="button" @click="openPoints(user)">
-            调整积分
-          </button>
-          <button
-            v-if="user.identity_verified"
-            class="btn btn-ghost btn-small revoke-button"
-            type="button"
-            @click="openRevoke(user)"
-          >
-            撤销认证
-          </button>
-          <button
-            v-if="!user.is_admin"
-            class="btn btn-plain btn-small"
-            type="button"
-            :disabled="workingId === user.id"
-            @click="user.status === 1 ? openDisable(user) : toggleStatus(user)"
-          >
-            {{ workingId === user.id ? '处理中...' : user.status === 1 ? '禁用' : '启用' }}
-          </button>
-        </div>
-      </div>
+      <AdminUserCard
+        v-for="user in list"
+        :key="user.id"
+        :user="user"
+        :working-id="workingId"
+        :level-working-id="levelWorkingId"
+        @open-team="openTeam"
+        @open-points="openPoints"
+        @open-revoke="openRevoke"
+        @open-disable="openDisable"
+        @toggle-status="toggleStatus"
+        @change-level="changeLevel"
+      />
 
       <EmptyState v-if="!list.length" icon="👥" text="没有找到用户" />
       <button
@@ -135,130 +43,42 @@
       </button>
     </template>
 
-    <AdminModal
+    <AdminUserPointsModal
       v-if="selectedUser"
-      :title="`调整积分 · ${selectedUser.nickname}`"
+      :user="selectedUser"
+      :saving="saving"
       @close="selectedUser = null"
-    >
-      <form @submit.prevent="submitPoints">
-        <div class="field">
-          <label for="admin-points-amount">调整数量</label>
-          <input
-            id="admin-points-amount"
-            v-model="pointsForm.amount"
-            class="input"
-            type="number"
-            step="0.01"
-            placeholder="正数增加，负数扣减"
-          />
-          <span class="field-help">支持最多两位小数；调整会记录到用户积分流水，备注可留空。</span>
-        </div>
-        <div class="field">
-          <label for="admin-points-remark">备注</label>
-          <input
-            id="admin-points-remark"
-            v-model.trim="pointsForm.remark"
-            class="input"
-            maxlength="200"
-            placeholder="例如：活动奖励 / 手动修正"
-          />
-        </div>
-        <div class="form-actions">
-          <button class="btn btn-ghost" type="button" @click="selectedUser = null">取消</button>
-          <button class="btn" type="submit" :disabled="saving">
-            {{ saving ? '提交中...' : '确认调整' }}
-          </button>
-        </div>
-      </form>
-    </AdminModal>
+      @submit="submitPoints"
+    />
 
-    <AdminModal
+    <AdminUserDisableModal
       v-if="disableTarget"
-      :title="`禁用用户 · ${disableTarget.nickname}`"
+      :user="disableTarget"
+      :busy="workingId === disableTarget.id"
       @close="closeDisable"
-    >
-      <p class="muted revoke-tip">
-        禁用后该用户将无法登录；其运行中的计划会立即停止产出，未到期的收益会被取消且不会恢复（已入账收益不追回）。碎片赠送的体验计划也不会退回碎片。之后重新启用账号也不会恢复已停止的计划，需要用户重新认购。
-      </p>
-      <div class="form-actions">
-        <button class="btn btn-ghost" type="button" :disabled="workingId === disableTarget.id" @click="closeDisable">
-          取消
-        </button>
-        <button class="btn" type="button" :disabled="workingId === disableTarget.id" @click="submitDisable">
-          {{ workingId === disableTarget.id ? '处理中...' : '确认禁用' }}
-        </button>
-      </div>
-    </AdminModal>
+      @confirm="submitDisable"
+    />
 
-    <AdminModal
+    <AdminUserRevokeModal
       v-if="revokeTarget"
-      :title="`撤销实名认证 · ${revokeTarget.nickname}`"
+      :user="revokeTarget"
+      :busy="revoking"
       @close="closeRevoke"
-    >
-      <p class="muted revoke-tip">
-        撤销后该用户会变为“未认证”，姓名和脱敏证件号会被清空；需要重新到“个人资料与安全”提交认证，才能继续认购、兑换、充值、提现和转赠。该用户收到的体验计划赠送订单也会被撤销，赠送的星球碎片退回上级。
-      </p>
-      <div class="form-actions">
-        <button class="btn btn-ghost" type="button" :disabled="revoking" @click="closeRevoke">
-          取消
-        </button>
-        <button class="btn" type="button" :disabled="revoking" @click="submitRevoke">
-          {{ revoking ? '处理中...' : '确认撤销' }}
-        </button>
-      </div>
-    </AdminModal>
+      @confirm="submitRevoke"
+    />
 
-    <AdminModal
+    <AdminUserTeamModal
       v-if="teamUser"
-      :title="`团队成员 · ${teamUser.nickname}`"
+      :user="teamUser"
+      :loading="teamLoading"
+      :data="teamData"
       @close="closeTeam"
-    >
-      <div v-if="teamLoading" class="loading">加载中...</div>
-      <template v-else-if="teamData">
-        <div class="team-summary">
-          <span>直推 <strong>{{ teamData.direct_count }}</strong></span>
-          <span>团队 <strong>{{ teamData.team_count }}</strong></span>
-        </div>
-        <div v-for="member in teamData.members" :key="member.id" class="team-member">
-          <div class="team-avatar">
-            <img v-if="member.avatar" :src="member.avatar" alt="" />
-            <template v-else>{{ member.nickname.slice(0, 1) }}</template>
-          </div>
-          <div class="grow">
-            <div class="team-member-head">
-              <strong>{{ member.nickname }}</strong>
-              <span class="level-pill" :class="levelClass(member.level)">
-                {{ levelLabel(member.level) }}
-              </span>
-              <span class="tag team-level" :class="{ indirect: member.team_level > 1 }">
-                {{ member.team_level === 1 ? '直推' : `间接 · 第${member.team_level}层` }}
-              </span>
-            </div>
-            <div class="muted team-line">
-              ID {{ member.uid }} · {{ member.email }} · 积分 {{ formatPoints(member.points) }} ·
-              {{ member.status === 1 ? '正常' : '已禁用' }}
-            </div>
-            <div class="muted team-line">
-              加入 {{ formatDate(member.created_at) }}
-              <template v-if="member.team_level > 1 && member.parent_nickname">
-                · 上级 {{ member.parent_nickname }}
-              </template>
-            </div>
-          </div>
-        </div>
-        <EmptyState
-          v-if="!teamData.members.length"
-          icon="👥"
-          text="该用户暂无团队成员"
-        />
-      </template>
-      <EmptyState v-else icon="👥" text="团队成员加载失败" />
-    </AdminModal>
+    />
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import {
   adjustAdminUserPoints,
   getAdminUsers,
@@ -267,10 +87,13 @@ import {
   updateAdminUserLevel,
   updateAdminUserStatus
 } from '../../api'
-import AdminModal from '../../components/AdminModal.vue'
+import AdminUserCard from '../../components/admin/AdminUserCard.vue'
+import AdminUserDisableModal from '../../components/admin/AdminUserDisableModal.vue'
+import AdminUserPointsModal from '../../components/admin/AdminUserPointsModal.vue'
+import AdminUserRevokeModal from '../../components/admin/AdminUserRevokeModal.vue'
+import AdminUserTeamModal from '../../components/admin/AdminUserTeamModal.vue'
 import EmptyState from '../../components/EmptyState.vue'
-import { formatDate, formatPoints } from '../../utils/format'
-import { USER_LEVELS, levelClass, levelLabel } from '../../utils/levels'
+import { levelLabel } from '../../utils/levels'
 import { showToast } from '../../utils/toast'
 
 const list = ref([])
@@ -283,7 +106,6 @@ const loading = ref(false)
 const workingId = ref(null)
 const selectedUser = ref(null)
 const saving = ref(false)
-const pointsForm = reactive({ amount: '', remark: '' })
 const teamUser = ref(null)
 const teamData = ref(null)
 const teamLoading = ref(false)
@@ -328,8 +150,6 @@ function loadMore() {
 
 function openPoints(user) {
   selectedUser.value = user
-  pointsForm.amount = ''
-  pointsForm.remark = ''
 }
 
 async function openTeam(user) {
@@ -366,23 +186,13 @@ async function changeLevel(user, event) {
   }
 }
 
-async function submitPoints() {
-  const amountText = String(pointsForm.amount).trim()
-  const amount = Number(amountText)
-  if (!amountText || !Number.isFinite(amount) || amount === 0) {
-    showToast('请输入非零积分', 'error')
-    return
-  }
-  if (!/^-?\d+(\.\d{1,2})?$/.test(amountText)) {
-    showToast('积分最多保留两位小数', 'error')
-    return
-  }
+async function submitPoints({ amount, remark }) {
   saving.value = true
   try {
     const target = selectedUser.value
     const updated = await adjustAdminUserPoints(target.id, {
       amount,
-      remark: pointsForm.remark || undefined
+      remark: remark || undefined
     })
     Object.assign(target, updated)
     showToast('积分已调整', 'success')
@@ -486,219 +296,7 @@ onMounted(() => load(true))
   padding: 8px 16px;
 }
 
-.user-card {
-  margin-bottom: 12px;
-  padding: 14px;
-}
-
-.user-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.user-avatar {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.user-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.user-name {
-  margin: 0 0 3px;
-  font-size: 16px;
-}
-
-.user-phone {
-  margin: 0;
-  font-size: 12px;
-}
-
-.user-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.disabled-tag {
-  background: #f1f3f7;
-  color: var(--muted);
-}
-
-.verified-tag {
-  background: #e6f7f0;
-  color: #0f9d76;
-}
-
-.user-points {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 16px;
-  margin: 12px 0;
-}
-
-.user-points div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.user-points span {
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.user-points strong {
-  font-size: 15px;
-}
-
-.invite-info {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--bg);
-  font-size: 11px;
-}
-
-.invite-info div {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.invite-info span {
-  color: var(--muted);
-}
-
-.invite-info strong {
-  font-weight: 600;
-}
-
-.user-level-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-}
-
-.user-level-row .muted {
-  flex: 0 0 auto;
-  font-size: 12px;
-}
-
-.level-select {
-  flex: 1;
-  min-height: 36px;
-  padding: 6px 10px;
-  font-size: 13px;
-}
-
-.user-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.revoke-button {
-  color: #c0392b;
-  border-color: rgba(192, 57, 43, 0.28);
-}
-
-.revoke-tip {
-  margin: 0;
-  line-height: 1.7;
-}
-
 .more-button {
   margin: 10px 0 12px;
-}
-
-.team-summary {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  font-size: 13px;
-}
-
-.team-summary strong {
-  margin-left: 4px;
-  font-size: 16px;
-}
-
-.team-member {
-  display: flex;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.team-member:last-child {
-  border-bottom: 0;
-}
-
-.team-avatar {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.team-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.team-member-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.team-level {
-  padding: 1px 6px;
-  font-size: 10px;
-}
-
-.team-level.indirect {
-  background: #f1f3f7;
-  color: var(--muted);
-}
-
-.team-line {
-  margin-top: 3px;
-  font-size: 11px;
-  line-height: 1.5;
 }
 </style>

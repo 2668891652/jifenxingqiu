@@ -27,7 +27,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 # 建库 + 灌演示数据。注意：会清空当前数据库！
-python seed.py
+python scripts/seed.py
 
 # 启动
 python -m uvicorn app.main:app --reload --port 8000
@@ -313,8 +313,8 @@ npm run preview
 
 - `GET /fragments/gift-options`：返回碎片余额、可赠送的直推下级（含 `identity_verified` 标记）、上架中的体验计划、每次消耗碎片数
 - `POST /fragments/gift`，body：`{"recipient_uid": "672215", "task_id": 1}`：使用碎片赠送体验计划
-- 批量撤销未认证接收方的旧赠送订单：`cd backend; python revoke_unverified_gifts.py`（只预览）/ `python revoke_unverified_gifts.py --apply`（执行撤销并退碎片）；脚本可重复执行，不会重复退碎片
-- 批量停止已禁用用户的运行中计划：`cd backend; python stop_disabled_products.py`（只预览）/ `python stop_disabled_products.py --apply`（执行停止，不退回碎片）；脚本可重复执行
+- 批量撤销未认证接收方的旧赠送订单：`cd backend; python scripts/revoke_unverified_gifts.py`（只预览）/ `python scripts/revoke_unverified_gifts.py --apply`（执行撤销并退碎片）；脚本可重复执行，不会重复退碎片
+- 批量停止已禁用用户的运行中计划：`cd backend; python scripts/stop_disabled_products.py`（只预览）/ `python scripts/stop_disabled_products.py --apply`（执行停止，不退回碎片）；脚本可重复执行
 
 ### 1.13 邮箱验证码与 Gmail 配置
 
@@ -415,34 +415,34 @@ EMAIL_CODE_RESEND_SECONDS=60
 
 | 命令 | 覆盖内容 | 结果 |
 | --- | --- | --- |
-| `cd backend; python test_settlement.py` | 11 个业务单测：账本、下单、购买后每24小时产出、收益拆分（支持两位小数、不返还本金）、失败回滚、结算幂等、部分结算、商城、历史本金取消、管理员认购不受份数限制 | 11/11 通过 |
-| `cd backend; python test_auto_settle.py` | 3 个自动结算单测：到期收益自动入账且幂等、禁用用户不被自动结算、后台循环自动结算到期收益 | 3/3 通过 |
-| `cd backend; python test_addresses.py` | 6 个地址单测：默认地址、切换默认、删除提升、归属校验、空值校验 | 6/6 通过 |
-| `cd backend; python test_invites.py` | 5 个邀请单测：邀请码唯一、初始状态、邀请记录（不发放奖励）、被邀请人视角、团队多层级人数与成员明细 | 5/5 通过 |
-| `cd backend; python test_wallet_ops.py` | 8 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足、提现/转赠最低 1 个积分 | 8/8 通过 |
-| `cd backend; python test_wallet_reviews.py` | 6 个充值提现审核单测：充值申请审核（含凭证）、提现申请审核、拒绝不改变余额、审核中提现占用额度与审批余额校验、充值必须上传有效凭证、提现申请最低 1 个积分 | 6/6 通过 |
-| `cd backend; python test_levels.py` | 4 个等级规则单测：新用户普通、仅体验计划为体验用户、其他计划升级 VIP、SVIP 不被自动规则修改 | 4/4 通过 |
-| `cd backend; python test_identity.py` | 7 个身份认证单测：认证与脱敏保存、小写 X 处理、非法输入校验、活动前强制校验、重复认证拒绝、撤销认证并重新认证、姓名/地区码/出生日期/校验位校验 | 7/7 通过 |
-| `cd backend; python test_team_commission.py` | 4 个团队奖励单测：体验计划直推 50%、其他计划直推 10% + 上上级 5%、无上级不发、体验计划不给上上级、重复结算不重复发 | 4/4 通过 |
-| `cd backend; python test_svip_privilege.py` | 5 个 SVIP 特权单测：任意层级 SVIP 立即得 5%、多个 SVIP 各得 5%、体验计划不触发、非 SVIP/自己认购不发、认购失败不发 | 5/5 通过 |
-| `cd backend; python test_fragments.py` | 3 个星球碎片单测：认购按份赠碎片、配置为 0 不赠、认购失败不赠 | 3/3 通过 |
-| `cd backend; python test_fragment_gifts.py` | 7 个碎片赠送单测：直推下级获赠体验计划、非直推/自己拒绝、非体验计划/碎片不足拒绝、赠送方未认证拒绝、接收方未认证拒绝、撤销未认证赠送订单并退回碎片、保留已认证接收方订单 | 7/7 通过 |
-| `cd backend; python test_contact_image.py` | 3 个联系我们图片单测：设置/读取、清除、非法格式拒绝 | 3/3 通过 |
-| `cd backend; python test_email_codes.py` | 6 个邮箱验证码单测：开发模式、Gmail SMTP + 测试收件箱、@example.com 默认发到 SMTP_USER、注册/改密校验、限流与旧码失效、过期与一次性使用 | 6/6 通过 |
-| `cd backend; python test_email_domains.py` | 3 个注册邮箱域名单测：主流邮箱通过、非主流/伪造域名拒绝、格式错误与大小写规范化 | 3/3 通过 |
-| `cd backend; python test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
-| `cd backend; python test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
-| `cd backend; python test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
-| `cd backend; python test_register_gift.py` | 1 个注册碎片补发单测：旧库老用户统一补发 2 个碎片且只补发一次 | 1/1 通过 |
-| `cd backend; python test_disable_products.py` | 4 个禁用停止产出单测：积分订单停止产出不退还积分、碎片赠送订单停止且不退回碎片、已禁用用户不被结算、已禁用上级不领取团队/SVIP 奖励 | 4/4 通过 |
-| 先启动后端，再 `cd backend; python smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、非主流邮箱拒绝注册与验证码、注册不赠积分、注册送 2 个星球碎片、邀请码必填注册、头像/昵称修改、未认证拦截、身份信息校验、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注与最低 1 个积分、转赠最低 1 个积分、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送（含未认证下级拦截、撤销认证后取消赠送订单并退碎片）、禁用后停止运行中的计划、商城商品图片、地址、邀请、弹窗公告、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 145/145 通过 |
+| `cd backend; python tests/test_settlement.py` | 11 个业务单测：账本、下单、购买后每24小时产出、收益拆分（支持两位小数、不返还本金）、失败回滚、结算幂等、部分结算、商城、历史本金取消、管理员认购不受份数限制 | 11/11 通过 |
+| `cd backend; python tests/test_auto_settle.py` | 3 个自动结算单测：到期收益自动入账且幂等、禁用用户不被自动结算、后台循环自动结算到期收益 | 3/3 通过 |
+| `cd backend; python tests/test_addresses.py` | 6 个地址单测：默认地址、切换默认、删除提升、归属校验、空值校验 | 6/6 通过 |
+| `cd backend; python tests/test_invites.py` | 5 个邀请单测：邀请码唯一、初始状态、邀请记录（不发放奖励）、被邀请人视角、团队多层级人数与成员明细 | 5/5 通过 |
+| `cd backend; python tests/test_wallet_ops.py` | 8 个钱包操作单测：充值/提现流水、小数金额充提转、余额不足回滚、转赠双边流水、按用户ID转赠、自转/不存在/禁用校验、转赠余额不足、提现/转赠最低 1 个积分 | 8/8 通过 |
+| `cd backend; python tests/test_wallet_reviews.py` | 6 个充值提现审核单测：充值申请审核（含凭证）、提现申请审核、拒绝不改变余额、审核中提现占用额度与审批余额校验、充值必须上传有效凭证、提现申请最低 1 个积分 | 6/6 通过 |
+| `cd backend; python tests/test_levels.py` | 4 个等级规则单测：新用户普通、仅体验计划为体验用户、其他计划升级 VIP、SVIP 不被自动规则修改 | 4/4 通过 |
+| `cd backend; python tests/test_identity.py` | 7 个身份认证单测：认证与脱敏保存、小写 X 处理、非法输入校验、活动前强制校验、重复认证拒绝、撤销认证并重新认证、姓名/地区码/出生日期/校验位校验 | 7/7 通过 |
+| `cd backend; python tests/test_team_commission.py` | 4 个团队奖励单测：体验计划直推 50%、其他计划直推 10% + 上上级 5%、无上级不发、体验计划不给上上级、重复结算不重复发 | 4/4 通过 |
+| `cd backend; python tests/test_svip_privilege.py` | 5 个 SVIP 特权单测：任意层级 SVIP 立即得 5%、多个 SVIP 各得 5%、体验计划不触发、非 SVIP/自己认购不发、认购失败不发 | 5/5 通过 |
+| `cd backend; python tests/test_fragments.py` | 3 个星球碎片单测：认购按份赠碎片、配置为 0 不赠、认购失败不赠 | 3/3 通过 |
+| `cd backend; python tests/test_fragment_gifts.py` | 7 个碎片赠送单测：直推下级获赠体验计划、非直推/自己拒绝、非体验计划/碎片不足拒绝、赠送方未认证拒绝、接收方未认证拒绝、撤销未认证赠送订单并退回碎片、保留已认证接收方订单 | 7/7 通过 |
+| `cd backend; python tests/test_contact_image.py` | 3 个联系我们图片单测：设置/读取、清除、非法格式拒绝 | 3/3 通过 |
+| `cd backend; python tests/test_email_codes.py` | 6 个邮箱验证码单测：开发模式、Gmail SMTP + 测试收件箱、@example.com 默认发到 SMTP_USER、注册/改密校验、限流与旧码失效、过期与一次性使用 | 6/6 通过 |
+| `cd backend; python tests/test_email_domains.py` | 3 个注册邮箱域名单测：主流邮箱通过、非主流/伪造域名拒绝、格式错误与大小写规范化 | 3/3 通过 |
+| `cd backend; python tests/test_email_settings.py` | 6 个后台邮箱配置单测：环境变量兜底、密码加密保存与不回传、留空保留密码、开发模式校验、后台配置驱动验证码、测试邮件发送 | 6/6 通过 |
+| `cd backend; python tests/test_product_covers.py` | 3 个商品图片单测：图片路径/data URL/旧 emoji 兼容、空值与非法图片拒绝、旧 emoji 封面迁移 | 3/3 通过 |
+| `cd backend; python tests/test_recharge_prompt.py` | 3 个充值提示/提现备注单测：提现备注保存与序列化、充值提示设置与清除、超长提示拒绝 | 3/3 通过 |
+| `cd backend; python tests/test_register_gift.py` | 1 个注册碎片补发单测：旧库老用户统一补发 2 个碎片且只补发一次 | 1/1 通过 |
+| `cd backend; python tests/test_disable_products.py` | 4 个禁用停止产出单测：积分订单停止产出不退还积分、碎片赠送订单停止且不退回碎片、已禁用用户不被结算、已禁用上级不领取团队/SVIP 奖励 | 4/4 通过 |
+| 先启动后端，再 `cd backend; python tests/smoke_test.py` | 真实 HTTP 主流程：邮箱 + 密码登录、邮箱验证码注册/改密、非主流邮箱拒绝注册与验证码、注册不赠积分、注册送 2 个星球碎片、邀请码必填注册、头像/昵称修改、未认证拦截、身份信息校验、身份认证与管理员撤销认证、登录密码与支付密码、钱包、提现备注与最低 1 个积分、转赠最低 1 个积分、充值提示、充值凭证、充值提现申请与管理员审核、邮箱/用户ID转赠、计划认购与等级自动变化、管理员认购不受份数限制、星球碎片及直推赠送（含未认证下级拦截、撤销认证后取消赠送订单并退碎片）、禁用后停止运行中的计划、商城商品图片、地址、邀请、弹窗公告、后台管理（含用户分页、联系图片、邮箱配置）与团队明细 | 145/145 通过 |
 | `cd frontend; npm run build` | Vue SFC + Vite 生产构建 | 通过 |
 
-`smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
+`tests/smoke_test.py` 默认请求 `http://127.0.0.1:8000/api/v1`，可以用 `BASE_URL` 覆盖：
 
 ```powershell
 $env:BASE_URL = "http://127.0.0.1:8000/api/v1"
-python smoke_test.py
+python tests/smoke_test.py
 ```
 
 测试会注册一个随机新用户，所以不需要手动清理演示用户数据。
@@ -662,7 +662,15 @@ Authorization: Bearer <token>
 
 ---
 
-## 7. 目录结构
+## 7. 目录结构与阅读顺序
+
+代码按“入口 → 路由 → 服务 → 模型/基础设施”分层，测试和一次性脚本与业务代码分离。
+
+**建议阅读顺序：**
+
+- 后端：`app/main.py` → `app/api/v1/router.py` → 各业务路由（`admin.py` 仅汇总 `admin_*` 子路由）→ `app/services/` → `app/models/`、`app/schemas/`、`app/core/`
+- 前端：`src/main.js` → `src/router/index.js` → `src/api/` → `src/views/` → `src/components/`、`src/composables/`、`src/utils/`
+- 测试与脚本：`backend/tests/test_*.py` 为业务层单测，`backend/tests/smoke_test.py` 为 HTTP 冒烟测试；`backend/scripts/` 放种子与一次性清理脚本
 
 ```text
 points-platform/
@@ -671,20 +679,21 @@ points-platform/
 │  ├─ requirements.txt
 │  ├─ .env.example
 │  ├─ run.ps1
-│  ├─ seed.py                  # 重置数据库 + 演示数据
-│  ├─ test_settlement.py       # 业务层单测（不启动服务）
-│  ├─ test_addresses.py        # 地址业务层单测
-│  ├─ test_invites.py          # 邀请业务层单测
-│  ├─ test_wallet_ops.py       # 充值/提现/转赠业务层单测
-│  ├─ smoke_test.py            # HTTP 冒烟测试
+│  ├─ tests/
+│  │  ├─ test_*.py             # 20 个业务层单测（不启动服务）
+│  │  └─ smoke_test.py         # HTTP 冒烟测试（需先启动后端）
+│  ├─ scripts/
+│  │  ├─ seed.py               # 重置数据库 + 演示数据
+│  │  ├─ revoke_unverified_gifts.py  # 撤销未认证接收方的体验赠送并退碎片
+│  │  └─ stop_disabled_products.py   # 停止已禁用用户的运行中计划
 │  └─ app/
-│     ├─ main.py               # FastAPI 入口、异常处理、CORS
+│     ├─ main.py               # FastAPI 入口、异常处理、CORS、自动结算循环
 │     ├─ core/                 # config / security / deps / errors / responses / levels / user_ids
 │     ├─ db/session.py         # 引擎、Session、Base
-│     ├─ models/__init__.py    # 10 张表
+│     ├─ models/__init__.py    # 数据表模型
 │     ├─ schemas/__init__.py   # Pydantic 请求体
-│     ├─ services/             # 账本、钱包操作、下单、结算、商城、地址、邀请、分页、序列化
-│     └─ api/v1/               # 路由
+│     ├─ services/             # 账本、钱包、下单、结算、商城、地址、邀请、分页、序列化
+│     └─ api/v1/               # 业务路由；admin.py 汇总 admin_overview/users/wallet/content
 └─ frontend/
    ├─ package.json
    ├─ vite.config.js
@@ -693,11 +702,14 @@ points-platform/
       ├─ main.js / App.vue
       ├─ router/index.js       # 路由 + 登录守卫
       ├─ api/                  # axios 实例 + 接口函数
-      ├─ stores/               # Pinia：user、theme
-      ├─ components/           # NavBar、TabBar、ToastHost、TaskCard、AdminModal…
+      ├─ stores/               # Pinia：user、app
+      ├─ components/           # 通用组件 + WalletActionModal、WalletGiftModal
+      │  ├─ admin/             # AdminUserCard、积分/禁用/撤销认证/团队弹窗
+      │  └─ settings/          # 资料、实名、登录密码、支付密码分区组件
+      ├─ composables/          # useEmailCode 等
       ├─ views/                # 登录/注册/首页/计划/订单/钱包/商城/地址/邀请/联系我们/我的…
-      ├─ views/admin/          # 管理后台：概览、用户、计划、商品、公告
-      ├─ utils/                # 日期、积分格式化、用户等级、toast
+      ├─ views/admin/          # 管理后台：概览、用户、计划、商品、公告、充值提现、邮箱
+      ├─ utils/                # 日期、积分格式化、用户等级、邮箱、钱包常量、toast
       └─ styles/base.css       # 手写移动端样式 + 主题变量
 ```
 

@@ -9,6 +9,8 @@ __pycache__/
 backend/.env
 backend/*.db
 backend/test_*.db
+backend/tests/*.db
+backend/scripts/*.db
 
 # Node
 node_modules/
